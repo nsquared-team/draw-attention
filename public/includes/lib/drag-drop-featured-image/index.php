@@ -180,7 +180,7 @@ class WP_Drag_Drop_Featured_Image_Map {
 
 				// Scripts:
 				wp_enqueue_script( 'plupload-all' );
-				wp_register_script( 'dgd_uploaderScript', $this->plugin_directory . 'assets/scripts/drag-drop-uploader.js', 'jquery' );
+				wp_register_script( 'dgd_uploaderScript', $this->plugin_directory . 'assets/scripts/drag-drop-uploader.js', 'jquery', DrawAttention::VERSION );
 				wp_enqueue_script( 'dgd_uploaderScript' );
 
 				// Localize JavaScript:
@@ -466,9 +466,19 @@ class WP_Drag_Drop_Featured_Image_Map {
 
 		// That nonce is tied to no post, so it does not show that this user may edit the
 		// one named. Ask before the file is stored:
-		$post_id = isset( $_POST['postID'] ) ? (int) $_POST['postID'] : 0;
-		if ( ! current_user_can( 'edit_post', $post_id ) ) {
+		$post_id = isset( $_POST['postID'] ) ? absint( $_POST['postID'] ) : 0;
+		if ( ! current_user_can( 'upload_files' ) || ! current_user_can( 'edit_post', $post_id ) ) {
 			wp_die( -1, 403 );
+		}
+
+		// The uploader's file-type filter runs in the browser only, so hold the server to the
+		// same list:
+		$allowed_types = $this->get_option_file_types();
+		$allowed_mimes = array();
+		foreach ( wp_get_mime_types() as $extensions => $mime ) {
+			if ( array_intersect( explode( '|', $extensions ), $allowed_types ) ) {
+				$allowed_mimes[ $extensions ] = $mime;
+			}
 		}
 
 		// Upload file using WordPress functions:
@@ -478,8 +488,14 @@ class WP_Drag_Drop_Featured_Image_Map {
 			array(
 				'test_form' => true,
 				'action'    => 'dgd_upload_featured_image',
+				'mimes'     => $allowed_mimes,
 			)
 		);
+
+		// A refused or failed upload stores nothing:
+		if ( ! is_array( $status ) || isset( $status['error'] ) || empty( $status['file'] ) ) {
+			wp_die( -1, 400 );
+		}
 
 		// Insert uploaded file as attachment:
 		$attach_id = wp_insert_attachment(
@@ -567,8 +583,9 @@ class WP_Drag_Drop_Featured_Image_Map {
 	 */
 	public function ajax_get_featured_image() {
 
-		$postID = isset( $_POST['post_id'] ) ? (int) $_POST['post_id'] : false;
-		if ( $postID && ! current_user_can( 'edit_post', $postID ) ) {
+		$postID                       = isset( $_POST['post_id'] ) ? absint( $_POST['post_id'] ) : false;
+		$dgd_set_featured_image_nonce = isset( $_POST['nonce'] ) ? $_POST['nonce'] : false;
+		if ( $postID && ( ! current_user_can( 'edit_post', $postID ) || ! wp_verify_nonce( $dgd_set_featured_image_nonce, 'dgd_set_featured_image_nonce' ) ) ) {
 			$response = array(
 				'response_code'    => 403,
 				'response_content' => __( 'Drag & Drop Feaured image: You do not have permission to edit this post!', $this->plugin_locale ),

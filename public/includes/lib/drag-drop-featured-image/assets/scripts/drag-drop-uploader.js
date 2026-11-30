@@ -71,6 +71,7 @@ jQuery(document).ready(function ($) {
       {
         action: "dgd_get_featured_image",
         post_id: dgd_post_id,
+        nonce: dgd_set_featured_image_nonce,
       },
       function (response) {
         // Parse response AS JSON:
