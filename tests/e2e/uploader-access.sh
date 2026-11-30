@@ -31,8 +31,20 @@ login() {
   # A login that failed must never count as "the request was refused".
   grep -q "wordpress_logged_in" "$WORK/$1" || fail "could not log in as $1"
 }
-# What the uploader answers when the named user asks for a post's featured picture.
-featured_picture() { curl -s -b "$WORK/$1" -d "action=dgd_get_featured_image" -d "post_id=$2" "$AJAX_URL"; }
+# What the uploader answers when the named user asks for a post's featured picture, with
+# the read nonce in $3 when one is given.
+featured_picture() {
+  if [ -n "${3:-}" ]; then
+    curl -s -b "$WORK/$1" -d "action=dgd_get_featured_image" -d "post_id=$2" -d "nonce=$3" "$AJAX_URL"
+  else
+    curl -s -b "$WORK/$1" -d "action=dgd_get_featured_image" -d "post_id=$2" "$AJAX_URL"
+  fi
+}
+# The read nonce a post's edit screen prints for the named user.
+read_nonce() {
+  curl -sL -b "$WORK/$1" "$SITE_URL/wp-admin/post.php?post=$2&action=edit" \
+    | sed -n 's/.*dgd_set_featured_image_nonce = "\([^"]*\)".*/\1/p' | sed -n '1p'
+}
 # The ID of a post's featured picture, or 0 when it has none.
 thumbnail_of() { cli eval "echo (int) get_post_meta( $1, '_thumbnail_id', true );" | tail -1 | tr -dc '0-9'; }
 # How many copies of the test picture the site has stored this month.
@@ -42,7 +54,7 @@ stored_files() { cli eval "echo count( glob( wp_upload_dir()['path'] . '/$UPLOAD
 upload_to() {
   curl -s -o /dev/null -w '%{http_code}' -b "$WORK/$EDITOR" \
     -F "_ajax_nonce=$NONCE" -F "action=dgd_upload_featured_image" -F "postID=$1" \
-    -F "async-upload=@$WORK/$UPLOAD.png;type=image/png" "$AJAX_URL"
+    -F "async-upload=@$WORK/${2:-$UPLOAD.png};type=${3:-image/png}" "$AJAX_URL"
 }
 
 echo "--- set up: a draft with a featured picture, a subscriber and an editor ---"
@@ -65,9 +77,18 @@ grep -q '"response_code"' <<<"$REFUSED" || fail "the featured picture request di
 if grep -q "$PICTURE" <<<"$REFUSED"; then fail "a subscriber reads the featured picture of a draft"; fi
 grep -q '"response_code":403' <<<"$REFUSED" || fail "a subscriber is not told they may not edit the post"
 
-echo "--- an administrator still gets it ---"
+echo "--- an administrator gets it with the nonce their edit screen prints ---"
 login admin password
-grep -q "$PICTURE" <<<"$(featured_picture admin "$DRAFT_ID")" || fail "an administrator no longer gets a post's featured picture"
+READ_NONCE=$(read_nonce admin "$DRAFT_ID")
+[ -n "$READ_NONCE" ] || fail "the post edit screen prints no read nonce for an administrator"
+grep -q "$PICTURE" <<<"$(featured_picture admin "$DRAFT_ID" "$READ_NONCE")" || fail "an administrator no longer gets a post's featured picture"
+
+echo "--- and not without it, so a crafted page cannot read through their browser ---"
+NO_NONCE=$(featured_picture admin "$DRAFT_ID")
+grep -q '"response_code"' <<<"$NO_NONCE" || fail "the no-nonce request did not reach the uploader"
+if grep -q "$PICTURE" <<<"$NO_NONCE"; then fail "a read with no nonce still returns the featured picture"; fi
+grep -q '"response_code":403' <<<"$NO_NONCE" || fail "a read with no nonce is not refused"
+if grep -q "$PICTURE" <<<"$(featured_picture admin "$DRAFT_ID" "not-the-nonce")"; then fail "a read with a wrong nonce still returns the featured picture"; fi
 
 echo "--- an editor cannot set a picture on a post they may not edit ---"
 IMAGE_ID=$(cli post create --post_type=da_image --post_title="Uploader Image" --post_status=publish --porcelain | tail -1 | tr -dc '0-9')
@@ -87,6 +108,15 @@ STATUS=$(upload_to "$MENU_ID")
 
 echo "--- and still uploads a picture to the image ---"
 upload_to "$IMAGE_ID" >/dev/null
-[ "$(thumbnail_of "$IMAGE_ID")" != 0 ] || fail "an editor can no longer upload a picture to the image"
+PICTURE_ID=$(thumbnail_of "$IMAGE_ID")
+[ "$PICTURE_ID" != 0 ] || fail "an editor can no longer upload a picture to the image"
+
+echo "--- a file that is not a picture is refused and leaves nothing behind ---"
+printf '%%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%%%EOF\n' >"$WORK/$UPLOAD.pdf"
+BEFORE=$(stored_files)
+STATUS=$(upload_to "$IMAGE_ID" "$UPLOAD.pdf" application/pdf)
+[ "$(thumbnail_of "$IMAGE_ID")" = "$PICTURE_ID" ] || fail "a file that is not a picture replaced the image's picture"
+[ "$(stored_files)" = "$BEFORE" ] || fail "a refused file was still stored"
+[ "$STATUS" != 200 ] || fail "an upload of a file that is not a picture is not refused (HTTP $STATUS)"
 
 echo "OK: uploader access passed (draft $DRAFT_ID, image $IMAGE_ID, menu $MENU_ID)"

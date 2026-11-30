@@ -12,4 +12,5 @@ Risk: the read request now needs a nonce, so a browser running the old cached sc
 - [ ] An editor's upload of anything but a picture is refused, and the post keeps the picture it had.
 - [ ] An editor still uploads a picture to an image, and the Image box still shows it.
 - [ ] Each refusal above answers differently on #104's code, proven side by side on one site.
+- [ ] `tests/e2e/uploader-access.sh` covers the two new refusals, still passes, and fails when either new guard is taken out.
 - [ ] All of the above holds with no new line in the PHP error log.
