@@ -138,17 +138,22 @@ Please report security bugs found in the source code of the Draw Attention plugi
 
 = 2.1.12 - 2026-11-26 =
 
-- Show interactive images only to visitors allowed to see them
-- Tested up to WordPress 7.2
+- Interactive images that are private, or still a draft, pending or scheduled, are now hidden from visitors who are not allowed to see them.
+- Password-protected interactive images now ask for the password before they show.
+- Draft, pending and scheduled images you already had before this update stay visible, so your site does not change. A new button on the image's edit screen hides them.
+- Marked as compatible with WordPress 7.2.
 
 = 2.1.9 - 2026-09-08 =
 
-- Fix hotspot description editor going blank after drag-reordering hotspots
+- The hotspot description editor no longer goes blank after you drag hotspots into a new order.
+- Clicking a hotspot's title bar now opens it even if the mouse moves slightly during the click.
 
 = 2.1.8 - 2026-08-25 =
 
-- Fix info-box heading clipping long words in Left/Right layout
-- Tested up to WordPress 7.1
+- Long words in a hotspot title now wrap onto the next line instead of being cut off.
+- The Beaver Builder module's settings now show the heading "Image" instead of "Section Title".
+- The plugin's admin menu labels and its Beaver Builder module can now be translated.
+- Marked as compatible with WordPress 7.1.
 
 = 2.1.6 - 2026-05-19 =
 
@@ -156,19 +161,19 @@ Please report security bugs found in the source code of the Draw Attention plugi
 
 = 2.1.4 - 2026-04-14 =
 
-- Fix checkbox styling broken by WordPress 7.0
+- On WordPress 7.0, the "Open in New Window" checkbox looked empty right after you ticked it. The tick now shows.
 
 = 2.1.3 - 2026-03-24 =
 
-- Add alt text support for images to improve accessibility
+- Interactive images now carry the image's alt text, or its title when there is none, so screen readers can describe them.
 
 = 2.1.2 - 2026-02-17 =
 
-- Improve lightbox accessibility with focus trapping and ARIA attributes
+- The hotspot lightbox is easier to use with a keyboard or screen reader. It is announced with the hotspot's title, and the Tab key stays inside it until you close it.
 
 = 2.1.0 - 2026-02-05 =
 
-- Tested up to WordPress 7.0
+- Marked as compatible with WordPress 7.0.
 
 = 2.0.41 - 2025-10-28 =
 
