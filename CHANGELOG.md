@@ -49,12 +49,6 @@
 
 - Interactive images now carry the image's alt text, or its title when there is none, so screen readers can describe them.
 
-## 2.1.2 - 2026-02-17
-
-### Features and Improvements
-
-- The hotspot lightbox is easier to use with a keyboard or screen reader. It is announced with the hotspot's title, and the Tab key stays inside it until you close it.
-
 ## 2.1.0 - 2026-02-05
 
 ### Features and Improvements

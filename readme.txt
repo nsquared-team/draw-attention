@@ -167,10 +167,6 @@ Please report security bugs found in the source code of the Draw Attention plugi
 
 - Interactive images now carry the image's alt text, or its title when there is none, so screen readers can describe them.
 
-= 2.1.2 - 2026-02-17 =
-
-- The hotspot lightbox is easier to use with a keyboard or screen reader. It is announced with the hotspot's title, and the Tab key stays inside it until you close it.
-
 = 2.1.0 - 2026-02-05 =
 
 - Marked as compatible with WordPress 7.0.
@@ -182,6 +178,11 @@ Please report security bugs found in the source code of the Draw Attention plugi
 = 2.0.32 - 2025-03-25 =
 
 - Fix Conflict with WP MapIt not displaying drawing tools
+
+= 2.0.26 - 2024-06-18 =
+
+- Hid the move to trash button.
+- Widget live preview
 
 
 For older changelog entries, please see the [full changelog on GitHub](https://github.com/nsquared-team/draw-attention/blob/master/CHANGELOG.md).
