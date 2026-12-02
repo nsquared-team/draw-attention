@@ -79,6 +79,7 @@ jQuery(document).ready(function ($) {
 
         // Valid response:
         if (response.response_code == 200) {
+          $("#dgd-upload-error").empty();
           // Find current image and continue:
           $("#current-uploaded-image").slideUp("medium", function () {
             // Update image with new info:

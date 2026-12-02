@@ -355,6 +355,18 @@ class WP_Drag_Drop_Featured_Image_Map {
 						// Create uploader and pass configuration:
 						var uploader = new plupload.Uploader(<?php echo json_encode( $plupload_init ); ?>);
 
+						// Bring the upload area back, and keyboard focus too if hiding the area took it away:
+						var hadFocus = false;
+						function showUploadArea(){
+							$('#uploaderSection .loading').fadeOut('medium');
+							$('div#plupload-upload-ui').fadeIn('medium', function(){
+								if (hadFocus && (!document.activeElement || document.activeElement === document.body)){
+									$('#plupload-browse-button').trigger('focus');
+								}
+								hadFocus = false;
+							});
+						}
+
 						// Check for drag'n'drop functionality:
 						uploader.bind('Init', function(up){
 							var uploaddiv = $('#plupload-upload-ui');
@@ -409,6 +421,7 @@ class WP_Drag_Drop_Featured_Image_Map {
 							// Set sizes and hide container:
 							var currentHeight = $('#uploaderSection').outerHeight();
 							$('#uploaderSection').css({ height: currentHeight });
+							hadFocus = $.contains($('#plupload-upload-ui')[0], document.activeElement);
 							$('div#plupload-upload-ui').fadeOut('medium');
 							$('#uploaderSection .loading').fadeIn('medium');
 							$('#dgd-upload-error').empty();
@@ -426,10 +439,7 @@ class WP_Drag_Drop_Featured_Image_Map {
 							}
 
 							$('#dgd-upload-error').html('<div class="notice notice-error inline" style="margin: 0 0 10px;"><p></p></div>').find('p').text(message);
-							$('#uploaderSection .loading').fadeOut('medium');
-							$('div#plupload-upload-ui').fadeIn('medium', function(){
-								$('#plupload-browse-button').trigger('focus');
-							});
+							showUploadArea();
 						});
 
 						// A new file was uploaded:
@@ -466,10 +476,7 @@ class WP_Drag_Drop_Featured_Image_Map {
 										$('#current-uploaded-image').slideDown('medium');
 
 										// Fade in upload container:
-										$('div#plupload-upload-ui').fadeIn('medium', function(){
-											$('#plupload-browse-button').trigger('focus');
-										});
-										$('#uploaderSection .loading').fadeOut('medium');
+										showUploadArea();
 
 										// Remove previous uploads:
 										if (uploader.files.length >= 1){
