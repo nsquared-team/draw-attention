@@ -45,7 +45,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Create a comment
-        uses: nsquared-team/asana-comment-on-task-github-action@main
+        uses: nsquared-team/asana-comment-on-task-github-action@9777e00d75370a7dbcc7795f8d7b7465a99fb084 # main, 2026-11-27
         id: createComment
         with:
           github-pat: ${{ secrets.OTTO_GITHUB_PAT }}
