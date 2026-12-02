@@ -5,10 +5,14 @@
 #
 # Proves that:
 #  - a subscriber who asks for the featured picture of a draft gets a refusal and no
-#    URL, while an administrator still gets it;
+#    URL, while an administrator still gets it with the nonce their edit screen prints,
+#    and not without it;
 #  - an editor with the upload nonce the image's edit screen prints cannot set a picture
 #    on a post they may not edit, and no file is stored;
-#  - that editor still uploads a picture to the image.
+#  - that editor still uploads a picture to the image, and a file that is not a picture
+#    is refused;
+#  - a user who may edit the image but not upload is told who can add it, and is offered
+#    no upload buttons.
 #
 # Usage: tests/e2e/uploader-access.sh [site-url]   (default: http://localhost:8888)
 set -euo pipefail
@@ -118,5 +122,18 @@ STATUS=$(upload_to "$IMAGE_ID" "$UPLOAD.pdf" application/pdf)
 [ "$(thumbnail_of "$IMAGE_ID")" = "$PICTURE_ID" ] || fail "a file that is not a picture replaced the image's picture"
 [ "$(stored_files)" = "$BEFORE" ] || fail "a refused file was still stored"
 [ "$STATUS" != 200 ] || fail "an upload of a file that is not a picture is not refused (HTTP $STATUS)"
+
+echo "--- a user who may edit the image but not upload is told who can add it, with no upload buttons ---"
+NO_UPLOAD="da-noupload-$RUN"
+cli role create "da_noupload_$RUN" "No upload" --clone=editor >/dev/null
+cli cap remove "da_noupload_$RUN" upload_files >/dev/null
+cli user create "$NO_UPLOAD" "$NO_UPLOAD@example.com" --role="da_noupload_$RUN" --user_pass="$PASS" >/dev/null
+login "$NO_UPLOAD" "$PASS"
+SCREEN=$(curl -sL -b "$WORK/$NO_UPLOAD" "$SITE_URL/wp-admin/post.php?post=$IMAGE_ID&action=edit")
+# A screen that never rendered the Image box must never count as "no upload buttons".
+grep -q 'id="drag_to_upload"' <<<"$SCREEN" || fail "the image's edit screen did not show the Image box to a user who may edit it"
+grep -q 'An editor or administrator can add the image for you' <<<"$SCREEN" || fail "a user who may not upload is not told who can add the image"
+if grep -q 'id="plupload-browse-button"' <<<"$SCREEN"; then fail "a user who may not upload is still offered Upload Image"; fi
+if grep -q 'id="dgd_library_button"' <<<"$SCREEN"; then fail "a user who may not upload is still offered Media Library"; fi
 
 echo "OK: uploader access passed (draft $DRAFT_ID, image $IMAGE_ID, menu $MENU_ID)"

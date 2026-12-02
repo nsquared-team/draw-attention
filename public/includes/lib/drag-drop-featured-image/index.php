@@ -248,6 +248,7 @@ class WP_Drag_Drop_Featured_Image_Map {
 	function updated_upload_meta_box() {
 		?>
 			<?php global $post; ?>
+			<?php $can_upload = current_user_can( 'upload_files' ); ?>
 			<div id="uploadContainer" style="margin-top: 10px;">
 
 				<!-- Current image -->
@@ -264,6 +265,9 @@ class WP_Drag_Drop_Featured_Image_Map {
 						<a class="button-secondary" href="#" id="remove-post-thumbnail" onclick="WPRemoveThumbnail('<?php echo $ajax_nonce; ?>');return false;"><?php _e( 'Remove image' ); ?></a>
 					</p>
 				</div>
+
+				<?php if ( $can_upload ) : ?>
+				<div id="dgd-upload-error" role="alert"></div>
 
 				<!-- Uploader section -->
 				<div id="uploaderSection">
@@ -293,10 +297,17 @@ class WP_Drag_Drop_Featured_Image_Map {
 						</div>
 					</div>
 				</div>
+				<?php else : ?>
+				<p><?php esc_html_e( 'You do not have permission to upload images. An editor or administrator can add the image for you.', $this->plugin_locale ); ?></p>
+				<?php endif; ?>
 
 			</div>
 
 			<?php
+			if ( ! $can_upload ) {
+				return;
+			}
+
 			global $post;
 			$plupload_init = array(
 				'runtimes'            => 'html5,silverlight,flash,html4',
@@ -329,6 +340,13 @@ class WP_Drag_Drop_Featured_Image_Map {
 
 			// Apply filters to initiate plupload:
 			$plupload_init = apply_filters( 'plupload_init', $plupload_init );
+
+			$upload_errors = array(
+				'failed' => __( 'The upload failed. Please try again.', $this->plugin_locale ),
+				/* translators: %s: comma-separated list of file extensions */
+				'type'   => sprintf( __( 'The upload failed. Allowed file types: %s.', $this->plugin_locale ), implode( ', ', $this->get_option_file_types() ) ),
+				'size'   => __( 'The file you selected exceeds the maximum filesize limit.', $this->plugin_locale ),
+			);
 			?>
 
 				<script type="text/javascript">
@@ -393,7 +411,25 @@ class WP_Drag_Drop_Featured_Image_Map {
 							$('#uploaderSection').css({ height: currentHeight });
 							$('div#plupload-upload-ui').fadeOut('medium');
 							$('#uploaderSection .loading').fadeIn('medium');
+							$('#dgd-upload-error').empty();
 
+						});
+
+						// A refused or failed upload brings the box back and says so:
+						uploader.bind('Error', function(up, error){
+							var messages = <?php echo json_encode( $upload_errors ); ?>;
+							var message = messages.failed;
+							if (error.code === plupload.FILE_EXTENSION_ERROR){
+								message = messages.type;
+							} else if (error.code === plupload.FILE_SIZE_ERROR){
+								message = messages.size;
+							}
+
+							$('#dgd-upload-error').html('<div class="notice notice-error inline" style="margin: 0 0 10px;"><p></p></div>').find('p').text(message);
+							$('#uploaderSection .loading').fadeOut('medium');
+							$('div#plupload-upload-ui').fadeIn('medium', function(){
+								$('#plupload-browse-button').trigger('focus');
+							});
 						});
 
 						// A new file was uploaded:
@@ -430,7 +466,9 @@ class WP_Drag_Drop_Featured_Image_Map {
 										$('#current-uploaded-image').slideDown('medium');
 
 										// Fade in upload container:
-										$('div#plupload-upload-ui').fadeIn('medium');
+										$('div#plupload-upload-ui').fadeIn('medium', function(){
+											$('#plupload-browse-button').trigger('focus');
+										});
 										$('#uploaderSection .loading').fadeOut('medium');
 
 										// Remove previous uploads:
