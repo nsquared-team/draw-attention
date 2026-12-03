@@ -10,5 +10,5 @@ Risk: only the Asana comment and review-subtask steps use this action. A wrong S
 
 ## Definition of Done
 
-- [ ] `grep -rn 'asana-comment-on-task-github-action@' .github/workflows` on this branch shows only `@9777e00d75370a7dbcc7795f8d7b7465a99fb084`.
-- [ ] This PR's own run of each changed workflow downloads the action at 9777e00d75370a7dbcc7795f8d7b7465a99fb084 and passes.
+- [x] `grep -rn 'asana-comment-on-task-github-action@' .github/workflows` on this branch shows only `@9777e00d75370a7dbcc7795f8d7b7465a99fb084`.
+- [x] This PR's own run of each changed workflow downloads the action at 9777e00d75370a7dbcc7795f8d7b7465a99fb084 and passes.
