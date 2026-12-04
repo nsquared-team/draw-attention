@@ -180,7 +180,7 @@ class WP_Drag_Drop_Featured_Image_Map {
 
 				// Scripts:
 				wp_enqueue_script( 'plupload-all' );
-				wp_register_script( 'dgd_uploaderScript', $this->plugin_directory . 'assets/scripts/drag-drop-uploader.js', 'jquery' );
+				wp_register_script( 'dgd_uploaderScript', $this->plugin_directory . 'assets/scripts/drag-drop-uploader.js', 'jquery', DrawAttention::VERSION );
 				wp_enqueue_script( 'dgd_uploaderScript' );
 
 				// Localize JavaScript:
@@ -248,6 +248,7 @@ class WP_Drag_Drop_Featured_Image_Map {
 	function updated_upload_meta_box() {
 		?>
 			<?php global $post; ?>
+			<?php $can_upload = current_user_can( 'upload_files' ); ?>
 			<div id="uploadContainer" style="margin-top: 10px;">
 
 				<!-- Current image -->
@@ -264,6 +265,9 @@ class WP_Drag_Drop_Featured_Image_Map {
 						<a class="button-secondary" href="#" id="remove-post-thumbnail" onclick="WPRemoveThumbnail('<?php echo $ajax_nonce; ?>');return false;"><?php _e( 'Remove image' ); ?></a>
 					</p>
 				</div>
+
+				<?php if ( $can_upload ) : ?>
+				<div id="dgd-upload-error" role="alert"></div>
 
 				<!-- Uploader section -->
 				<div id="uploaderSection">
@@ -293,10 +297,17 @@ class WP_Drag_Drop_Featured_Image_Map {
 						</div>
 					</div>
 				</div>
+				<?php else : ?>
+				<p><?php esc_html_e( 'You do not have permission to upload images. An editor or administrator can add the image for you.', $this->plugin_locale ); ?></p>
+				<?php endif; ?>
 
 			</div>
 
 			<?php
+			if ( ! $can_upload ) {
+				return;
+			}
+
 			global $post;
 			$plupload_init = array(
 				'runtimes'            => 'html5,silverlight,flash,html4',
@@ -329,6 +340,13 @@ class WP_Drag_Drop_Featured_Image_Map {
 
 			// Apply filters to initiate plupload:
 			$plupload_init = apply_filters( 'plupload_init', $plupload_init );
+
+			$upload_errors = array(
+				'failed' => __( 'The upload failed. Please try again.', $this->plugin_locale ),
+				/* translators: %s: comma-separated list of file extensions */
+				'type'   => sprintf( __( 'The upload failed. Allowed file types: %s.', $this->plugin_locale ), implode( ', ', $this->get_option_file_types() ) ),
+				'size'   => __( 'The file you selected exceeds the maximum filesize limit.', $this->plugin_locale ),
+			);
 			?>
 
 				<script type="text/javascript">
@@ -336,6 +354,18 @@ class WP_Drag_Drop_Featured_Image_Map {
 
 						// Create uploader and pass configuration:
 						var uploader = new plupload.Uploader(<?php echo json_encode( $plupload_init ); ?>);
+
+						// Bring the upload area back, and keyboard focus too if hiding the area took it away:
+						var hadFocus = false;
+						function showUploadArea(){
+							$('#uploaderSection .loading').fadeOut('medium');
+							$('div#plupload-upload-ui').fadeIn('medium', function(){
+								if (hadFocus && (!document.activeElement || document.activeElement === document.body)){
+									$('#plupload-browse-button').trigger('focus');
+								}
+								hadFocus = false;
+							});
+						}
 
 						// Check for drag'n'drop functionality:
 						uploader.bind('Init', function(up){
@@ -391,9 +421,25 @@ class WP_Drag_Drop_Featured_Image_Map {
 							// Set sizes and hide container:
 							var currentHeight = $('#uploaderSection').outerHeight();
 							$('#uploaderSection').css({ height: currentHeight });
+							hadFocus = $.contains($('#plupload-upload-ui')[0], document.activeElement);
 							$('div#plupload-upload-ui').fadeOut('medium');
 							$('#uploaderSection .loading').fadeIn('medium');
+							$('#dgd-upload-error').empty();
 
+						});
+
+						// A refused or failed upload brings the box back and says so:
+						uploader.bind('Error', function(up, error){
+							var messages = <?php echo json_encode( $upload_errors ); ?>;
+							var message = messages.failed;
+							if (error.code === plupload.FILE_EXTENSION_ERROR){
+								message = messages.type;
+							} else if (error.code === plupload.FILE_SIZE_ERROR){
+								message = messages.size;
+							}
+
+							$('#dgd-upload-error').html('<div class="notice notice-error inline" style="margin: 0 0 10px;"><p></p></div>').find('p').text(message);
+							showUploadArea();
 						});
 
 						// A new file was uploaded:
@@ -430,8 +476,7 @@ class WP_Drag_Drop_Featured_Image_Map {
 										$('#current-uploaded-image').slideDown('medium');
 
 										// Fade in upload container:
-										$('div#plupload-upload-ui').fadeIn('medium');
-										$('#uploaderSection .loading').fadeOut('medium');
+										showUploadArea();
 
 										// Remove previous uploads:
 										if (uploader.files.length >= 1){
@@ -464,6 +509,23 @@ class WP_Drag_Drop_Featured_Image_Map {
 		// Check referer, die if no ajax:
 		check_ajax_referer( 'photo-upload' );
 
+		// That nonce is tied to no post, so it does not show that this user may edit the
+		// one named. Ask before the file is stored:
+		$post_id = isset( $_POST['postID'] ) ? absint( $_POST['postID'] ) : 0;
+		if ( ! current_user_can( 'upload_files' ) || ! current_user_can( 'edit_post', $post_id ) ) {
+			wp_die( -1, 403 );
+		}
+
+		// The uploader's file-type filter runs in the browser only, so hold the server to the
+		// same list:
+		$allowed_types = $this->get_option_file_types();
+		$allowed_mimes = array();
+		foreach ( wp_get_mime_types() as $extensions => $mime ) {
+			if ( array_intersect( explode( '|', $extensions ), $allowed_types ) ) {
+				$allowed_mimes[ $extensions ] = $mime;
+			}
+		}
+
 		// Upload file using WordPress functions:
 		$file   = $_FILES['async-upload'];
 		$status = wp_handle_upload(
@@ -471,11 +533,14 @@ class WP_Drag_Drop_Featured_Image_Map {
 			array(
 				'test_form' => true,
 				'action'    => 'dgd_upload_featured_image',
+				'mimes'     => $allowed_mimes,
 			)
 		);
 
-		// Fetch post ID:
-		$post_id = $_POST['postID'];
+		// A refused or failed upload stores nothing:
+		if ( ! is_array( $status ) || isset( $status['error'] ) || empty( $status['file'] ) ) {
+			wp_die( -1, 400 );
+		}
 
 		// Insert uploaded file as attachment:
 		$attach_id = wp_insert_attachment(
@@ -563,8 +628,14 @@ class WP_Drag_Drop_Featured_Image_Map {
 	 */
 	public function ajax_get_featured_image() {
 
-		$postID = isset( $_POST['post_id'] ) ? (int) $_POST['post_id'] : false;
-		if ( $postID ) {
+		$postID                       = isset( $_POST['post_id'] ) ? absint( $_POST['post_id'] ) : false;
+		$dgd_set_featured_image_nonce = isset( $_POST['nonce'] ) ? $_POST['nonce'] : false;
+		if ( $postID && ( ! current_user_can( 'edit_post', $postID ) || ! wp_verify_nonce( $dgd_set_featured_image_nonce, 'dgd_set_featured_image_nonce' ) ) ) {
+			$response = array(
+				'response_code'    => 403,
+				'response_content' => __( 'Drag & Drop Feaured image: You do not have permission to edit this post!', $this->plugin_locale ),
+			);
+		} elseif ( $postID ) {
 			$featured = wp_get_attachment_image_src( get_post_thumbnail_id( $postID ), 'full' );
 			$response = array(
 				'response_code'    => 200,
