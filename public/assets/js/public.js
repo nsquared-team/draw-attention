@@ -116,6 +116,17 @@
       .replace(/'/g, "&#39;");
   };
 
+  // What the plugin printed in this container, at any depth: a browser adds its own
+  // elements around the shortcode's output when a bold, italic or link tag is open
+  // there. Leaves out anything in the container's text, or in an image inside that.
+  var ownElements = function (container, selector) {
+    return container.find(selector).filter(function () {
+      return $(this)
+        .closest(".hotspots-container, .hotspots-placeholder, .hotspot-info")
+        .is(container);
+    });
+  };
+
   // The interactive images this plugin printed. Each container the plugin prints
   // holds a script.hotspots-data, and WordPress strips script tags from what users
   // without the unfiltered_html capability save, so an image typed into a post is
@@ -133,11 +144,7 @@
 
     // Only the image in the container's own image box, not one in its text
     return containers.map(function () {
-      return $(this)
-        .children(".hotspots-interaction")
-        .children(".hotspots-image-container")
-        .find(imageSelector)
-        .get(0);
+      return ownElements($(this), imageSelector).get(0);
     });
   };
 
@@ -531,7 +538,7 @@
     if (img[0].hasAttribute("usemap")) {
       var mapName = img.attr("usemap").replace("#", "");
       // Only the map printed in the image's own container
-      var imageMap = container.children("map").filter(function () {
+      var imageMap = ownElements(container, "map").filter(function () {
         return this.name === mapName;
       });
       imageMaps[id] = imageMap.detach();

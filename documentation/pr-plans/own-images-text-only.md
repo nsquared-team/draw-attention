@@ -10,8 +10,9 @@ Risk: every image's setup on the front end goes through this script. A page a ca
 - [x] On a post that types in images carrying Patchstack's payload and five other ways in, none runs on this branch in Chrome, Firefox and WebKit, while every one runs on master.
 - [x] A hotspot title holding entity-encoded markup shows it as text in its tooltip on this branch, where master runs it.
 - [x] The same holds on a page whose HTML lacks the marker, as a page cached before the update does, and its real image still works.
+- [x] With the shortcode inside bold, italic or link text, which the browser repeats inside the image's box, the image is set up and works as on master in Chrome, Firefox and WebKit, and images typed into that same text still run nothing.
 - [x] A real image's attributes decode to the same values as on master, and its hotspots, info box, tooltips, `#id` link, admin address box and keyboard behave as on master.
 - [x] Chrome's accessibility tree names the image after its title and describes it with its description.
 - [x] `tests/e2e/image-markup.sh` assertions pass on this branch's output and fail on master's, checked locally with the same data.
-- [ ] `tests/e2e/image-markup.sh` passes in CI's end-to-end job.
+- [x] `tests/e2e/image-markup.sh` passes in CI's end-to-end job.
 - [x] No new line in the PHP error log from the change.
