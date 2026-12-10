@@ -12,5 +12,5 @@ Risk: only the Asana sync's steps use these actions. A wrong SHA fails that step
 
 - [x] `grep -rn 'asana-comment-on-task-github-action@' .github/workflows` on this branch shows only `@9777e00d75370a7dbcc7795f8d7b7465a99fb084`.
 - [x] This PR's own run of each changed workflow downloads the action at 9777e00d75370a7dbcc7795f8d7b7465a99fb084 and passes.
-- [ ] `grep -rn 'create-app-attachment-github-action@' .github/workflows` on this branch shows only `@d8b090a1304227bb4ecfd48d8b4921e2a15a41ba`.
-- [ ] This PR's own run of the attachment job, started by a description edit, downloads the action at d8b090a1304227bb4ecfd48d8b4921e2a15a41ba and passes.
+- [x] `grep -rn 'create-app-attachment-github-action@' .github/workflows` on this branch shows only `@d8b090a1304227bb4ecfd48d8b4921e2a15a41ba`.
+- [x] This PR's own run of the attachment job, started by a description edit, downloads the action at d8b090a1304227bb4ecfd48d8b4921e2a15a41ba and passes.
