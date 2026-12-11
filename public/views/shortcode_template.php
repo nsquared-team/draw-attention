@@ -29,12 +29,12 @@ if ( empty( $settings['img_url'] ) ) : ?>
 <?php elseif ( is_feed() || ! empty( $_GET['fl_builder'] ) || ! empty( $_GET['elementor-preview'] ) || ( ! empty( $_GET['action'] ) && $_GET['action'] == 'elementor' ) ) : ?>
 	<div class="hotspots-image-container">
 		<img
-			width="<?php echo $settings['img_width']; ?>"
-			height="<?php echo $settings['img_height']; ?>"
-			src="<?php echo $settings['img_url']; ?>"
+			width="<?php echo esc_attr( $settings['img_width'] ); ?>"
+			height="<?php echo esc_attr( $settings['img_height'] ); ?>"
+			src="<?php echo esc_url( $settings['img_url'] ); ?>"
 			alt="<?php echo esc_attr( $settings['img_alt'] ); ?>"
 			class="hotspots-image skip-lazy"
-			data-id="<?php echo $settings['image_id']; ?>"
+			data-id="<?php echo esc_attr( $settings['image_id'] ); ?>"
 			data-no-lazy="1"
 			data-lazy-src=""
 			data-lazy="false"
@@ -128,7 +128,9 @@ if ( empty( $settings['img_url'] ) ) : ?>
 	*/
 	?>
 
-	<div class="hotspots-container <?php echo $settings['urls_class']; ?> layout-<?php echo $settings['layout']; ?> event-<?php echo $settings['event_trigger']; ?>" id="<?php echo $settings['spot_id']; ?>" data-layout="<?php echo $settings['layout']; ?>" data-trigger="<?php echo $settings['event_trigger']; ?>">
+	<div class="hotspots-container <?php echo esc_attr( $settings['urls_class'] ); ?> layout-<?php echo esc_attr( $settings['layout'] ); ?> event-<?php echo esc_attr( $settings['event_trigger'] ); ?>" id="<?php echo esc_attr( $settings['spot_id'] ); ?>" data-layout="<?php echo esc_attr( $settings['layout'] ); ?>" data-trigger="<?php echo esc_attr( $settings['event_trigger'] ); ?>">
+		<?php // Tells the script this image is one the plugin printed. Post content can't hold a script tag. ?>
+		<script type="application/json" class="hotspots-data"><?php echo wp_json_encode( array( 'id' => (int) $settings['image_id'] ) ); ?></script>
 		<div class="hotspots-interaction">
 			<?php
 			if ( $settings['urls_only'] ) {
@@ -139,7 +141,7 @@ if ( empty( $settings['img_url'] ) ) : ?>
 			}
 			?>
 		</div>
-		<map name="hotspots-image-<?php echo $settings['image_id']; ?>" class="hotspots-map">
+		<map name="hotspots-image-<?php echo esc_attr( $settings['image_id'] ); ?>" class="hotspots-map">
 			<?php foreach ( $settings['hotspots'] as $key => $hotspot ) : ?>
 				<?php
 					$coords        = $hotspot['coordinates'];
@@ -167,15 +169,15 @@ if ( empty( $settings['img_url'] ) ) : ?>
 				?>
 				<area
 					shape="<?php echo ( ! empty( $hotspot['shape'] ) && $hotspot['shape'] == 'circle' ) ? 'circle' : 'polygon'; ?>"
-					coords="<?php echo $coords; ?>"
-					href="<?php echo $href; ?>"
-					rel="<?php echo $rel; ?>"
+					coords="<?php echo esc_attr( $coords ); ?>"
+					href="<?php echo esc_url( $href ); ?>"
+					rel="<?php echo esc_attr( $rel ); ?>"
 					title="<?php echo esc_attr( $title ); ?>"
 					alt="<?php echo esc_attr( $title ); ?>"
-					data-action="<?php echo $target; ?>"
-					data-color-scheme="<?php echo $color_scheme; ?>"
-					target="<?php echo $target_window; ?>"
-					class="<?php echo $area_class; ?>"
+					data-action="<?php echo esc_attr( $target ); ?>"
+					data-color-scheme="<?php echo esc_attr( $color_scheme ); ?>"
+					target="<?php echo esc_attr( $target_window ); ?>"
+					class="<?php echo esc_attr( $area_class ); ?>"
 					>
 			<?php endforeach; ?>
 		</map>
@@ -210,7 +212,7 @@ if ( empty( $settings['img_url'] ) ) : ?>
 			}
 
 			?>
-			<div class="hotspot-info <?php echo $color_scheme_class; ?>" id="hotspot-<?php echo $settings['spot_id']; ?>-<?php echo $key; ?>">
+			<div class="hotspot-info <?php echo esc_attr( $color_scheme_class ); ?>" id="hotspot-<?php echo esc_attr( $settings['spot_id'] ); ?>-<?php echo esc_attr( $key ); ?>">
 				<?php
 				if ( ! empty( $hotspot['action'] ) ) {
 					if ( 'bigcommerce' === $hotspot['action'] ) {
@@ -227,14 +229,14 @@ if ( empty( $settings['img_url'] ) ) : ?>
 						<?php
 						$detail_image_img_tag = wp_get_attachment_image( $hotspot['detail_image_id'], apply_filters( 'da_detail_image_size', 'large', $hotspot, $settings['img_post'], $settings['img_settings'] ) );
 						if ( empty( $detail_image_img_tag ) && ! empty( $hotspot['detail_image'] ) ) {
-							$detail_image_img_tag = '<img src="' . $hotspot['detail_image'] . '" />';
+							$detail_image_img_tag = '<img src="' . esc_url( $hotspot['detail_image'] ) . '" />';
 						}
 						echo $detail_image_img_tag;
 						?>
 					</div>
 				<?php elseif ( empty( $hotspot['detail_image_id'] ) && ! empty( $hotspot['detail_image'] ) ) : ?>
 					<div class="hotspot-thumb">
-						<img src="<?php echo $hotspot['detail_image']; ?>">
+						<img src="<?php echo esc_url( $hotspot['detail_image'] ); ?>">
 					</div>
 				<?php endif; ?>
 				<div class="hotspot-content">

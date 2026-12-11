@@ -96,13 +96,65 @@
     }
   };
 
+  // Find the element that a "#id" link points to. The link is only ever read as an
+  // id, never as HTML or as a selector, so a link written to look like markup finds
+  // nothing instead of running.
+  var elementForHash = function (href) {
+    if (typeof href !== "string" || href.charAt(0) !== "#") {
+      return $();
+    }
+    return $(document.getElementById(href.slice(1)));
+  };
+
+  // Text made safe to hand to code that only takes HTML, such as Leaflet tooltips.
+  var escapeHtml = function (text) {
+    return String(text)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  };
+
+  // What the plugin printed in this container, at any depth: a browser adds its own
+  // elements around the shortcode's output when a bold, italic or link tag is open
+  // there. Leaves out anything in the container's text, or in an image inside that.
+  var ownElements = function (container, selector) {
+    return container.find(selector).filter(function () {
+      return $(this)
+        .closest(".hotspots-container, .hotspots-placeholder, .hotspot-info")
+        .is(container);
+    });
+  };
+
+  // The interactive images this plugin printed. Each container the plugin prints
+  // holds a script.hotspots-data, and WordPress strips script tags from what users
+  // without the unfiltered_html capability save, so an image typed into a post is
+  // left alone. A page with no such script, such as one cached before this
+  // version, gets every image set up as before.
+  var ownImages = function () {
+    var imageSelector = "img.hotspots-image, picture.hotspots-image img"; // Images as well as images inside picture elements
+    var containers = $("script.hotspots-data").map(function () {
+      return $(this).closest(".hotspots-container").get(0);
+    });
+
+    if (!containers.length) {
+      return $(imageSelector);
+    }
+
+    // Only the image in the container's own image box, not one in its text
+    return containers.map(function () {
+      return ownElements($(this), imageSelector).get(0);
+    });
+  };
+
   var mapSetup = function () {
     $(".da-error").hide();
     $(".hotspot-info").addClass("da-hidden");
 
     setupHotspotVisibilityObserver();
 
-    var images = $("img.hotspots-image, picture.hotspots-image img"); // Select images as well as images inside picture elements
+    var images = ownImages();
 
     images.each(function () {
       var img = $(this);
@@ -113,7 +165,7 @@
         markLoaded(img);
         moreInfoSetup(img);
         leafletSetup(img);
-        var container = img.parents(".hotspots-container");
+        var container = img.closest(".hotspots-container");
         observeHotspotContainer(container);
       };
       tester.src = img.attr("src");
@@ -130,7 +182,7 @@
 
   var markLoaded = function (img) {
     img.data("status", "loaded");
-    var container = img.parents(".hotspots-container").addClass("loaded");
+    var container = img.closest(".hotspots-container").addClass("loaded");
     img.attr("aria-hidden", true);
   };
 
@@ -151,7 +203,7 @@
   };
 
   var moreInfoSetup = function (img) {
-    var container = img.parents(".hotspots-container");
+    var container = img.closest(".hotspots-container");
 
     if (container.data("layout") == "tooltip") {
       return;
@@ -173,7 +225,7 @@
       var data = $(e.target).data("areaData");
       var info;
       if (e.type === "active") {
-        info = $(data.href);
+        info = elementForHash(data.href);
       } else {
         info = initial;
       }
@@ -197,7 +249,7 @@
   var lightboxSetup = function (container, img) {
     container.on("active.responsilight", function (e) {
       var data = $(e.target).data("areaData"),
-        info = $(data.href),
+        info = elementForHash(data.href),
         container = info.parent(),
         target = $(e.target),
         currentLightbox = $(".featherlight");
@@ -351,7 +403,7 @@
 
   var showTooltip = function (shape, areaData) {
     var container = $(shape._map._container);
-    var content = $(areaData.href).html();
+    var content = elementForHash(areaData.href).html();
 
     var tip = Leaflet.responsivePopup({
       autoPan: false,
@@ -392,11 +444,9 @@
 
   var leafletSetup = function (img) {
     var id = img.data("id");
-    var container = $(
-      '<div id="hotspots-map-container-' +
-        id +
-        '" class="hotspots-map-container"></div>',
-    );
+    var container = $("<div></div>")
+      .attr("id", "hotspots-map-container-" + id)
+      .addClass("hotspots-map-container");
     var imgWidth = img.width();
     var imgHeight = img.height();
 
@@ -408,7 +458,9 @@
 
     // Check to be sure the container is on the page
     // To prevent errors when loaded in Elementor popup
-    var containerTest = $("#hotspots-map-container-" + id);
+    var containerTest = $(
+      document.getElementById("hotspots-map-container-" + id),
+    );
     if (!containerTest.length) {
       return;
     }
@@ -469,7 +521,7 @@
         left: e.originalEvent.pageX + "px",
         top: e.originalEvent.pageY + "px",
       })
-      .append("<p>" + shapeAddress + "</p>")
+      .append($("<p></p>").text(shapeAddress))
       .append('<span class="da-address-close">&times;</span>')
       .appendTo(document.body);
 
@@ -480,11 +532,15 @@
 
   var drawSpots = function (img, map) {
     var id = img.data("id");
+    var container = img.closest(".hotspots-container");
 
     /* If the image has a usemap attribute, detach the map and store it in the imageMaps object */
     if (img[0].hasAttribute("usemap")) {
       var mapName = img.attr("usemap").replace("#", "");
-      var imageMap = $('map[name="' + mapName + '"]');
+      // Only the map printed in the image's own container
+      var imageMap = ownElements(container, "map").filter(function () {
+        return this.name === mapName;
+      });
       imageMaps[id] = imageMap.detach();
       img.removeAttr("usemap");
     } else {
@@ -493,7 +549,6 @@
     }
 
     var areas = imageMap.find("area");
-    var container = img.parents(".hotspots-container");
 
     areas.each(function () {
       var area = $(this);
@@ -714,7 +769,7 @@
     // Handle URL spots
     if (areaData.action == "url") {
       if (areaData.title) {
-        shape.bindTooltip(areaData.title);
+        shape.bindTooltip(escapeHtml(areaData.title));
       }
       shape.on("click", function (e) {
         if (areaData.target == "_new" && !isMobileSafari) {
@@ -722,14 +777,8 @@
           window.open(areaData.href, "_blank");
         } else {
           // same window
-          var first = areaData.href.charAt(0);
-          var targetElem;
-          try {
-            targetElem = first === "#" ? $(areaData.href) : null;
-          } catch (error) {
-            targetElem = null;
-          }
-          if (targetElem && targetElem.length) {
+          var targetElem = elementForHash(areaData.href);
+          if (targetElem.length) {
             // hash link to existing target
             $("html, body").animate(
               {
@@ -767,7 +816,7 @@
       (areaData.trigger === "click" && areaData.layout !== "tooltip")
     ) {
       if (areaData.title) {
-        shape.bindTooltip(areaData.title);
+        shape.bindTooltip(escapeHtml(areaData.title));
       }
     }
 
@@ -834,25 +883,23 @@
       .find(".leaflet-overlay-pane svg");
     let id = img.data("id");
 
-    // Add title and description to SVG
-    svg.prepend(
-      '<desc id="img-desc-' +
-        id +
-        '">' +
-        img.data("image-description") +
-        "</desc>",
-    );
-    svg.prepend(
-      '<title id="img-title-' +
-        id +
-        '">' +
-        img.data("image-title") +
-        "</title>",
-    );
-
-    // Use title and desc to describe the svg
-    svg.attr("aria-labelledby", "img-title-" + id);
-    svg.attr("aria-describedby", "img-desc-" + id);
+    // Name the SVG after the image and describe it with the image description, both
+    // read as plain text, and only when there is text for them. The name goes on
+    // aria-label rather than an SVG <title>, which browsers show as a hover tooltip
+    // over every hotspot. The <desc> is made in the SVG namespace: jQuery would
+    // make an HTML element, which SVG ignores.
+    var imageTitle = img.attr("data-image-title");
+    if (imageTitle) {
+      svg.attr("aria-label", imageTitle);
+    }
+    var imageDescription = img.attr("data-image-description");
+    if (imageDescription && svg.length) {
+      var desc = document.createElementNS("http://www.w3.org/2000/svg", "desc");
+      desc.setAttribute("id", "img-desc-" + id);
+      desc.textContent = imageDescription;
+      svg.get(0).insertBefore(desc, svg.get(0).firstChild);
+      svg.attr("aria-describedby", "img-desc-" + id);
+    }
 
     // Make svg screen reader traversable
     svg.attr("role", "group");
@@ -1064,15 +1111,12 @@ window.onerror = function (errorMsg, url, lineNumber) {
   // This should be a fun little experiement!
   var errorBox = jQuery(".da-error").show();
   if (errorBox.length) {
-    var contents = errorBox.html();
-    errorBox.html(
-      contents +
-        "<br/><br/><strong>Error:</strong> " +
-        errorMsg +
-        "<br/>Line " +
-        lineNumber +
-        ": " +
-        url,
+    // The message and the address go in as text, so markup in them shows as text
+    errorBox.append(
+      "<br/><br/><strong>Error:</strong> ",
+      document.createTextNode(errorMsg),
+      "<br/>",
+      document.createTextNode("Line " + lineNumber + ": " + url),
     );
   }
   return false;
