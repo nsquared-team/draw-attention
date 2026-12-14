@@ -7,12 +7,12 @@ Scope: WordPress adds a backslash before every quote in submitted form data. CMB
 Risk: every save of an image runs the new callback on both fields. On WordPress before 7.2 the stored HTML is the same as before, because kses there removed the same backslashes. Script tags and event attributes are still removed. Undo: revert this PR. The 1%: a hotspot with an empty Description must still save as empty, with no warning.
 
 ## Definition of Done
-- [ ] On WordPress 7.2, a hotspot Description holding `<div class="testcontainer" id="test" style="color:red">Test</div>` keeps exactly that markup after two saves through the edit screen's Update request.
-- [ ] A second hotspot's `<a href="https://example.com/page">Test link</a>` keeps its full address after two saves, and the image's page links to that address.
-- [ ] The image's Default More Info keeps the same div markup after two saves.
-- [ ] A caption shortcode around an image keeps its wrapper, its caption text, and the image's address and width after two saves.
-- [ ] Script tags and `on…` event attributes are still removed on save.
-- [ ] A hotspot with an empty Description still saves as empty, with no PHP warning.
-- [ ] No other field or request handler in the plugin passes slashed HTML to kses, proven by the search that found none.
-- [ ] `tests/e2e/hotspot-html-save.sh` fails against `master`'s fields on WordPress 7.2 with "hotspot 1 keeps its HTML after save 1", passes on this branch, and runs green in the Tests workflow.
-- [ ] debug.log stays clean through all of the above.
+- [x] On WordPress 7.2, a hotspot Description holding `<div class="testcontainer" id="test" style="color:red">Test</div>` keeps exactly that markup after two saves through the edit screen's Update request.
+- [x] A second hotspot's `<a href="https://example.com/page">Test link</a>` keeps its full address after two saves, and the image's page links to that address.
+- [x] The image's Default More Info keeps the same div markup after two saves.
+- [x] A caption shortcode around an image keeps its wrapper, its caption text, and the image's address and width after two saves.
+- [x] Script tags and `on…` event attributes are still removed on save.
+- [x] A hotspot with an empty Description still saves as empty, with no PHP warning.
+- [x] No other field or request handler in the plugin passes slashed HTML to kses, proven by the search that found none.
+- [x] `tests/e2e/hotspot-html-save.sh` fails against `master`'s fields on WordPress 7.2 with "hotspot 1 keeps its HTML after save 1", passes on this branch, and runs green in the Tests workflow.
+- [x] Saving logs nothing to debug.log through all of the above.
