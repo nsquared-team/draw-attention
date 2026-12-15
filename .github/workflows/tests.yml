@@ -88,3 +88,9 @@ jobs:
 
       - name: Run shortcode visibility test
         run: bash tests/e2e/shortcode-visibility.sh http://localhost:8888
+
+      - name: Run uploader access test
+        run: bash tests/e2e/uploader-access.sh http://localhost:8888
+
+      - name: Run image markup test
+        run: bash tests/e2e/image-markup.sh http://localhost:8888

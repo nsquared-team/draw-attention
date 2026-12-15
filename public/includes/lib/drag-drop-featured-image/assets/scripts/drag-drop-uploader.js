@@ -71,6 +71,7 @@ jQuery(document).ready(function ($) {
       {
         action: "dgd_get_featured_image",
         post_id: dgd_post_id,
+        nonce: dgd_set_featured_image_nonce,
       },
       function (response) {
         // Parse response AS JSON:
@@ -78,6 +79,7 @@ jQuery(document).ready(function ($) {
 
         // Valid response:
         if (response.response_code == 200) {
+          $("#dgd-upload-error").empty();
           // Find current image and continue:
           $("#current-uploaded-image").slideUp("medium", function () {
             // Update image with new info:
