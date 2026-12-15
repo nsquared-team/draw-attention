@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.1.14 - 2026-12-11
+
+### Fixes
+
+- Security: an image a contributor types into a post can no longer run code in the browser of whoever views that post.
+- Screen readers now announce an interactive image by its title.
+
+## 2.1.13 - 2026-12-05
+
+### Fixes
+
+- Security: logged-in users can no longer see or replace the featured image of posts they are not allowed to edit.
+- The image uploader now accepts only the allowed file types, and a refused or failed upload says why and lets you try again.
+- Users who cannot upload files now see a note asking an editor or administrator to add the image.
+
 ## 2.1.12 - 2026-11-26
 
 ### Fixes

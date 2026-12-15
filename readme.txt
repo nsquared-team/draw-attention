@@ -136,6 +136,17 @@ Please report security bugs found in the source code of the Draw Attention plugi
 
 == Changelog ==
 
+= 2.1.14 - 2026-12-11 =
+
+- Security: an image a contributor types into a post can no longer run code in the browser of whoever views that post.
+- Screen readers now announce an interactive image by its title.
+
+= 2.1.13 - 2026-12-05 =
+
+- Security: logged-in users can no longer see or replace the featured image of posts they are not allowed to edit.
+- The image uploader now accepts only the allowed file types, and a refused or failed upload says why and lets you try again.
+- Users who cannot upload files now see a note asking an editor or administrator to add the image.
+
 = 2.1.12 - 2026-11-26 =
 
 - Interactive images that are private, or still a draft, pending or scheduled, are now hidden from visitors who are not allowed to see them.
@@ -174,14 +185,6 @@ Please report security bugs found in the source code of the Draw Attention plugi
 = 2.1.0 - 2025-11-26 =
 
 - Marked as compatible with WordPress 6.9.
-
-= 2.0.41 - 2025-10-28 =
-
-- Draw Attention widget doesn't show up in Beaver Builder
-
-= 2.0.32 - 2025-03-25 =
-
-- Fix Conflict with WP MapIt not displaying drawing tools
 
 
 For older changelog entries, please see the [full changelog on GitHub](https://github.com/nsquared-team/draw-attention/blob/master/CHANGELOG.md).
