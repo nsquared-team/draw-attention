@@ -7,10 +7,10 @@ Scope: The release job builds the public changelog only from pull requests label
 Risk: every pull request is touched. Static Code Analysis is the one required check, so a pull request with no changelog label cannot merge, Dependabot's included, until someone adds a label. A label change now re-runs Static Code Analysis, formatter included. On WordPress.org the changelog moves out of the description into its own section. The group headings (Fixes, Features and Improvements) no longer show in the readme; `CHANGELOG.md` keeps them. Undo: revert this PR. The 1%: the release job's readme step. No pull request runs it, and it rewrites `readme.txt` on master directly.
 
 ## Definition of Done
-- [ ] On a pull request with no changelog label, Static Code Analysis fails at the label step, and its message names the accepted labels.
-- [ ] Adding `no-changelog` to that pull request re-runs Static Code Analysis with no new commit, and the label step passes.
-- [ ] `tests/packaging/check-build.sh` passes on this branch's WordPress.org file set and fails on master's, naming the changelog headings.
-- [ ] WordPress.org's readme parser, run on this branch's `readme.txt`, returns a `changelog` section that holds the entries and a description that no longer holds them.
-- [ ] The release job's readme step, run in a clean copy of this branch, leaves `readme.txt` unchanged; run again with a new top entry in `CHANGELOG.md`, it puts that entry first under `== Changelog ==`.
-- [ ] `grep -rn "# Changelog" .github readme.txt` finds nothing: no step writes or expects the old heading.
-- [ ] The older-entries link in `readme.txt` answers with the changelog, and outside `documentation/` no file names the old link to `trunk/CHANGELOG.md` on WordPress.org's SVN.
+- [x] On a pull request with no changelog label, Static Code Analysis fails at the label step, and its message names the accepted labels.
+- [x] Adding `no-changelog` to that pull request re-runs Static Code Analysis with no new commit, and the label step passes.
+- [x] `tests/packaging/check-build.sh` passes on this branch's WordPress.org file set and fails on master's, naming the changelog headings.
+- [x] WordPress.org's readme parser, run on this branch's `readme.txt`, returns a `changelog` section that holds the entries and a description that no longer holds them.
+- [x] The release job's readme step, run in a clean copy of this branch, leaves `readme.txt` unchanged; run again with a new top entry in `CHANGELOG.md`, it puts that entry first under `== Changelog ==`.
+- [x] `grep -rn "# Changelog" .github readme.txt` finds nothing: no step writes or expects the old heading.
+- [x] The older-entries link in `readme.txt` answers with the changelog, and outside `documentation/` no file names the old link to `trunk/CHANGELOG.md` on WordPress.org's SVN.

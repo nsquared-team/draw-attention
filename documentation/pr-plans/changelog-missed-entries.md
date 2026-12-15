@@ -16,7 +16,7 @@ The long-title fix sits under 2.1.8 because 2.1.7 never reached WordPress.org. â
 Risk: text only, in two files; no code runs differently. The readme ships to WordPress.org on the next release. Undo: revert this PR. The 1%: the wording, which customers read as written.
 
 ## Definition of Done
-- [ ] `CHANGELOG.md` lists 2.1.12, 2.1.9, 2.1.8, 2.1.4, 2.1.3, 2.1.1 and 2.1.0 with the lines in Scope, newest first.
-- [ ] Every one of those lines matches a change between that release's version-bump commit and the one before it on WordPress.org, over the files the plugin ships, and none describes a change customers cannot see.
-- [ ] `readme.txt` is exactly what the release job's readme step writes from that `CHANGELOG.md`.
-- [ ] `tests/packaging/check-build.sh` passes on this branch's WordPress.org file set.
+- [x] `CHANGELOG.md` lists 2.1.12, 2.1.9, 2.1.8, 2.1.4, 2.1.3, 2.1.1 and 2.1.0 with the lines in Scope, newest first.
+- [x] Every one of those lines matches a change between that release's version-bump commit and the one before it on WordPress.org, over the files the plugin ships, and none describes a change customers cannot see.
+- [x] `readme.txt` is exactly what the release job's readme step writes from that `CHANGELOG.md`.
+- [x] `tests/packaging/check-build.sh` passes on this branch's WordPress.org file set.
