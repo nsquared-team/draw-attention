@@ -94,3 +94,6 @@ jobs:
 
       - name: Run image markup test
         run: bash tests/e2e/image-markup.sh http://localhost:8888
+
+      - name: Run hotspot HTML save test
+        run: bash tests/e2e/hotspot-html-save.sh http://localhost:8888

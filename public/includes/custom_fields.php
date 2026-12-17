@@ -75,6 +75,15 @@ class DrawAttention_CustomFields {
 		return $new;
 	}
 
+	/**
+	 * CMB2 runs wp_kses_post() on the slashed $_POST value. Since WordPress 7.2, kses no longer
+	 * strips those slashes, so each save wrapped attribute values in &quot; and broke links.
+	 * Filter the unslashed HTML, then slash it again for update_post_meta(), which unslashes.
+	 */
+	function sanitize_html( $value ) {
+		return wp_slash( wp_kses_post( wp_unslash( $value ) ) );
+	}
+
 	public function add_hotspot_area_details_table_metabox() {
 		add_meta_box(
 			'hotspot_area_details_table',
@@ -191,10 +200,11 @@ class DrawAttention_CustomFields {
 				),
 
 				array(
-					'name' => __( 'Default More Info', 'draw-attention' ),
-					'desc' => __( 'Set the text to show up in the more info box (when no area is selected)', 'draw-attention' ),
-					'id'   => $this->prefix . 'map_more_info',
-					'type' => 'textarea_small',
+					'name'            => __( 'Default More Info', 'draw-attention' ),
+					'desc'            => __( 'Set the text to show up in the more info box (when no area is selected)', 'draw-attention' ),
+					'id'              => $this->prefix . 'map_more_info',
+					'type'            => 'textarea_small',
+					'sanitization_cb' => array( $this, 'sanitize_html' ),
 				),
 
 			),
@@ -268,12 +278,13 @@ class DrawAttention_CustomFields {
 								),
 							),
 							'description'  => array(
-								'name'        => __( 'Description', 'draw-attention' ),
-								'description' => '',
-								'id'          => 'description',
+								'name'            => __( 'Description', 'draw-attention' ),
+								'description'     => '',
+								'id'              => 'description',
 								// 'type' => 'textarea_small',
-								'type'        => 'wysiwyg',
-								'options'     => array(
+								'type'            => 'wysiwyg',
+								'sanitization_cb' => array( $this, 'sanitize_html' ),
+								'options'         => array(
 									// 'wpautop' => true, // use wpautop?
 									'media_buttons' => false, // show insert/upload button(s)
 									// 'textarea_name' => $editor_id, // set the textarea name to something different, square brackets [] can be used here
@@ -286,7 +297,7 @@ class DrawAttention_CustomFields {
 									// 'tinymce' => true, // load TinyMCE, can be used to pass settings directly to TinyMCE using an array()
 									// 'quicktags' => true // load Quicktags, can be used to pass settings directly to Quicktags using an array()
 								),
-								'attributes'  => array(
+								'attributes'      => array(
 									'data-action' => 'more-info',
 								),
 							),
