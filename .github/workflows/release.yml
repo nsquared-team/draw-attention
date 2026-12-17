@@ -13,7 +13,6 @@
 name: DA GitHub Release
 
 env:
-  OTTO_TOKEN: ${{ secrets.OTTO_GITHUB_PAT }}
   SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
   
 on:
@@ -35,6 +34,9 @@ jobs:
   github-release:
     name: "Create a GitHub Release"
     runs-on: ubuntu-latest
+    environment: otto-branch-push
+    env:
+      OTTO_TOKEN: ${{ secrets.OTTO_BRANCH_PUSH_PAT }}
     timeout-minutes: 10
     steps:
       - name: "Dump GitHub Context"
@@ -46,7 +48,7 @@ jobs:
       - name: "Checkout repository"
         uses: actions/checkout@v3.3.0
         with:
-          ssh-key: ${{ secrets.OTTO_ACTIONS_SSH_KEY }}
+          token: ${{ secrets.OTTO_BRANCH_PUSH_PAT }}
           ref: master
 
       - name: "Check defined version type"

@@ -48,7 +48,7 @@ jobs:
         uses: nsquared-team/asana-comment-on-task-github-action@main
         id: createComment
         with:
-          github-pat: ${{ secrets.OTTO_GITHUB_PAT }}
+          github-pat: ${{ secrets.OTTO_PR_SYNC_PAT }}
           asana-pat: ${{ secrets.OTTO_ASANA_PAT}}
           asana-secret: ${{ secrets.OTTO_ASANA_SECRET_TOKEN }}
           comment-text: "PR #{{PR_ID}} {{PR_NAME}} is {{PR_STATE}} -> {{PR_URL}}"

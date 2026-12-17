@@ -18,6 +18,6 @@ jobs:
         uses: eps1lon/actions-label-merge-conflict@v3
         with:
           dirtyLabel: "resolve-conflicts"
-          repoToken: "${{ secrets.OTTO_GITHUB_PAT }}"
+          repoToken: "${{ secrets.OTTO_PR_SYNC_PAT }}"
           commentOnDirty: "This pull request has conflicts, please resolve those before we can evaluate the pull request."
           commentOnClean: "Conflicts have been resolved. A maintainer will review the pull request shortly."
