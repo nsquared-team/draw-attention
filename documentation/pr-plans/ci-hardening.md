@@ -16,4 +16,4 @@ Once the lockfile lands, open branches fail Static Code Analysis until they merg
 - [x] CI passes on this branch's head.
 - [x] `grep -rn 'asana-comment-on-task-github-action@' .github/workflows` shows only the pinned SHA.
 - [x] Every workflow installs with `npm ci`.
-- [ ] `git archive HEAD` holds the same files as the folder `grunt wporg` builds.
+- [x] `git archive HEAD` holds the same files as the folder `grunt wporg` builds.
