@@ -92,7 +92,6 @@ wp-content/cache/supercache/*
 
 # wpengine specific
 .smushit-status
-.gitattributes
 _wpeprivate
 wp-content/object-cache.php
 wp-content/mu-plugins/mu-plugin.php
@@ -151,5 +150,4 @@ vendor/
 node_modules/
 release/
 build/
-package-lock.json
 admin/assets/config.codekit3
