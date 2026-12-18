@@ -11,7 +11,7 @@ Risk: a broken workflow stops CI or the weekly release. Reverting the merge comm
 Once the lockfile lands, open branches fail Static Code Analysis until they merge master.
 
 ## Definition of Done
-- [ ] The pin, lockfile and credentials PRs are merged into this branch, each with green CI.
-- [ ] CI passes on this branch's head.
-- [ ] `grep -rn 'asana-comment-on-task-github-action@' .github/workflows` shows only the pinned SHA.
-- [ ] Every workflow installs with `npm ci`.
+- [x] The pin, lockfile and credentials PRs are merged into this branch, each with green CI.
+- [x] CI passes on this branch's head.
+- [x] `grep -rn 'asana-comment-on-task-github-action@' .github/workflows` shows only the pinned SHA.
+- [x] Every workflow installs with `npm ci`.
