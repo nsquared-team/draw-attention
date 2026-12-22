@@ -222,13 +222,15 @@
     var content = container.find(".hotspots-placeholder");
     initial.addClass("visible");
     // Escape in revealed content returns focus to the hotspot that a key press opened it from
-    content.on("keydown", ".hotspot-info", function (e) {
-      var opener = $(this).data("opener");
-      if (e.key === "Escape" && opener) {
-        e.preventDefault();
-        opener.focus();
-      }
-    });
+    content
+      .off("keydown.daEscape")
+      .on("keydown.daEscape", ".hotspot-info", function (e) {
+        var opener = $(this).data("opener");
+        if (e.key === "Escape" && opener) {
+          e.preventDefault();
+          opener.focus();
+        }
+      });
     container.on("active.responsilight inactive.responsilight", function (e) {
       var data = $(e.target).data("areaData");
       var info;
@@ -630,6 +632,8 @@
   // move focus themselves. Escape there brings focus back (see infoboxSetup).
   var focusRevealedInfo = function (shape, areaData) {
     if (!shape._path.classList.contains("hotspot-active")) return;
+    // A hover hotspot closes when it loses focus, so focus stays on it there
+    if (areaData.trigger === "hover") return;
     var info = elementForHash(areaData.href);
     if (!info.closest(".hotspots-placeholder").length) return;
     info.attr("tabindex", "-1").data("opener", shape._path);

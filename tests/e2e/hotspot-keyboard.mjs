@@ -48,6 +48,10 @@ try {
     "a URL hotspot is not a link",
   );
   check(
+    (await attr("Gamma link", "aria-expanded")) === null,
+    "a URL hotspot claims an open state",
+  );
+  check(
     (await page.locator('[role="listitem"]').count()) === 0,
     "a hotspot is still a list item",
   );
@@ -97,6 +101,8 @@ try {
   );
 
   // Space opens another one without scrolling, and the first collapses
+  // A page taller than the window, so a Space that scrolls would show
+  await page.evaluate(() => (document.body.style.minHeight = "300vh"));
   await spot("Beta spot").focus();
   const scrollBefore = await page.evaluate(() => window.scrollY);
   await page.keyboard.press("Space");
