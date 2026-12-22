@@ -24,6 +24,9 @@ cli plugin activate draw-attention
 IMAGE_ID=$(cli post create --post_type=da_image --post_title="Keyboard Image" --post_status=publish --porcelain | tail -1 | tr -dc '0-9')
 [ -n "$IMAGE_ID" ]
 cli media import wp-admin/images/wordpress-logo.png --post_id="$IMAGE_ID" --featured_image >/dev/null
+# The border settings an image saved from its edit screen always has.
+cli post meta update "$IMAGE_ID" _da_map_border_width 2 >/dev/null
+cli post meta update "$IMAGE_ID" _da_map_border_opacity 0.8 >/dev/null
 # A second attachment, with alt text, used as a detail image known only by its URL.
 DETAIL_ID=$(cli media import wp-admin/images/w-logo-blue.png --porcelain | tail -1 | tr -dc '0-9')
 [ -n "$DETAIL_ID" ]

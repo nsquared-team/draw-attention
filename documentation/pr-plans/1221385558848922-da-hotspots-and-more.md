@@ -8,18 +8,18 @@ Scope: Every hotspot is drawn as an SVG shape that the plugin's script marks as 
 Risk: every More Info and URL hotspot on every site changes role, so a site's own accessibility script that sets roles keeps working but is no longer needed. Undo: revert this PR. The 1%: focus must move only on a key press, because moving it on a click would scroll the page under a mouse user.
 
 ## Definition of Done
-- [ ] Enter on a focused More Info hotspot shows its More Info and moves focus into it.
-- [ ] Space does the same, and the page does not scroll.
-- [ ] Escape inside the revealed More Info returns focus to the hotspot.
-- [ ] A mouse click opens the More Info without moving focus.
-- [ ] A More Info hotspot has the button role, its title as name, `aria-expanded="false"` and `aria-controls` naming the More Info area.
-- [ ] Opening a hotspot sets it to `aria-expanded="true"` and every other hotspot of that image to false, and closing it sets it back to false.
-- [ ] A URL hotspot has the link role, and no hotspot keeps the list item role.
-- [ ] Both detail images printed from a bare URL carry an alt attribute: the attachment's alt text when the URL maps to one, else empty.
-- [ ] A browser test seeds an image with More Info and URL hotspots on a page, checks every item above, and runs in the Tests workflow.
-- [ ] The test goes red with the script change reverted, and red with the template change reverted.
-- [ ] The test fails when the page shows no hotspot.
-- [ ] Playwright is pinned to an exact version with no known advisories, and CI installs it before the test.
-- [ ] The test closes the browser on every exit path.
-- [ ] A search of the plugin finds no other shape given the list item role and no other detail image printed without alt.
-- [ ] A focused hotspot shows a visible focus ring.
+- [x] Enter on a focused More Info hotspot shows its More Info and moves focus into it.
+- [x] Space does the same, and the page does not scroll.
+- [x] Escape inside the revealed More Info returns focus to the hotspot.
+- [x] A mouse click opens the More Info without moving focus.
+- [x] A More Info hotspot has the button role, its title as name, `aria-expanded="false"` and `aria-controls` naming the More Info area.
+- [x] Opening a hotspot sets it to `aria-expanded="true"` and every other hotspot of that image to false, and closing it sets it back to false.
+- [x] A URL hotspot has the link role, and no hotspot keeps the list item role.
+- [x] Both detail images printed from a bare URL carry an alt attribute: the attachment's alt text when the URL maps to one, else empty.
+- [x] A browser test seeds an image with More Info and URL hotspots on a page, checks every item above, and runs in the Tests workflow.
+- [x] The test goes red with the script change reverted, and red with the template change reverted.
+- [x] The test fails when the page shows no hotspot.
+- [x] Playwright is pinned to an exact version with no known advisories, and CI installs it before the test.
+- [x] The test closes the browser on every exit path.
+- [x] A search of the plugin finds no other shape given the list item role and no other detail image printed without alt.
+- [x] A focused hotspot shows a visible focus ring.
