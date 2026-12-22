@@ -221,9 +221,22 @@
     var initial = container.find(".hotspot-initial");
     var content = container.find(".hotspots-placeholder");
     initial.addClass("visible");
+    // Escape in revealed content returns focus to the hotspot that a key press opened it from
+    content.on("keydown", ".hotspot-info", function (e) {
+      var opener = $(this).data("opener");
+      if (e.key === "Escape" && opener) {
+        e.preventDefault();
+        opener.focus();
+      }
+    });
     container.on("active.responsilight inactive.responsilight", function (e) {
       var data = $(e.target).data("areaData");
       var info;
+      // Only the hotspot whose content shows says it is expanded
+      container.find("path[aria-expanded]").attr("aria-expanded", "false");
+      if (e.type === "active") {
+        $(e.target).attr("aria-expanded", "true");
+      }
       if (e.type === "active") {
         info = elementForHash(data.href);
       } else {
@@ -588,6 +601,41 @@
     hotspots.linkToArea();
   };
 
+  // What a keyboard or screen reader user needs on a hotspot: its title as name, the
+  // link role when it opens a URL, else the button role, and, where it reveals content
+  // in the image's More Info area, whether that content is showing and where it is.
+  var shapeA11y = function ($shape, areaData, img) {
+    $shape.data("areaData", areaData);
+    $shape.attr("tabindex", "0");
+    $shape.attr("aria-label", areaData.title);
+    $shape.attr("name", areaData.title);
+    if (areaData.action === "url") {
+      $shape.attr("role", "link");
+      return;
+    }
+    $shape.attr("role", "button");
+    var placeholder = img
+      .closest(".hotspots-container")
+      .find(".hotspots-placeholder");
+    if (placeholder.length) {
+      $shape.attr({
+        "aria-expanded": "false",
+        "aria-controls": placeholder.attr("id"),
+      });
+    }
+  };
+
+  // After a key press opens a hotspot, move focus into the content it revealed in the
+  // More Info area, so a keyboard user lands on it. The lightbox and tooltip layouts
+  // move focus themselves. Escape there brings focus back (see infoboxSetup).
+  var focusRevealedInfo = function (shape, areaData) {
+    if (!shape._path.classList.contains("hotspot-active")) return;
+    var info = elementForHash(areaData.href);
+    if (!info.closest(".hotspots-placeholder").length) return;
+    info.attr("tabindex", "-1").data("opener", shape._path);
+    info.get(0).focus({ preventScroll: true });
+  };
+
   var renderCircle = function (coords, map, img, areaData) {
     var x = coords[0];
     var y = img.data("natH") - coords[1];
@@ -600,10 +648,7 @@
 
     circle.on("add", function (e) {
       var $circle = $(e.target.getElement());
-      $circle.data("areaData", areaData);
-      $circle.attr("tabindex", "0");
-      $circle.attr("aria-label", areaData.title);
-      $circle.attr("name", areaData.title);
+      shapeA11y($circle, areaData, img);
     });
 
     circle.addTo(map);
@@ -640,10 +685,7 @@
     // Attach the area data to the path as soon as it's added to the map, a11y attributes
     poly.on("add", function (e) {
       var $poly = $(e.target.getElement());
-      $poly.data("areaData", areaData);
-      $poly.attr("tabindex", "0");
-      $poly.attr("aria-label", areaData.title);
-      $poly.attr("name", areaData.title);
+      shapeA11y($poly, areaData, img);
     });
 
     poly.addTo(map);
@@ -848,6 +890,7 @@
             if (key == 13 || key == 32) {
               e.originalEvent.preventDefault();
               shapeClick(shape, areaData, e);
+              focusRevealedInfo(shape, areaData);
             }
             break;
           case "mouseover":
@@ -903,10 +946,6 @@
 
     // Make svg screen reader traversable
     svg.attr("role", "group");
-
-    // Create a traversable list
-    var group = svg.find("g").attr("role", "list");
-    group.children().attr("role", "listitem");
 
     // Handle tooltips for the map
     map.on("popupopen", function (popup) {
