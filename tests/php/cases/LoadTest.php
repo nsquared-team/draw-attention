@@ -11,7 +11,7 @@ class LoadTest extends DA_TestCase {
 	 * @return string[] The PHP messages it caused, or the decoy it loaded.
 	 */
 	private function load_plugin_from( $folder ) {
-		$code = '
+		$code    = '
 			define( "WP_ADMIN", true );
 			$_SERVER["HTTP_HOST"] = "localhost";
 			require ' . var_export( ABSPATH . 'wp-load.php', true ) . ';
@@ -31,7 +31,15 @@ class LoadTest extends DA_TestCase {
 			echo "RESULT", wp_json_encode( DA_Test_Messages::take() );
 		';
 		$pipes   = array();
-		$process = proc_open( array( PHP_BINARY, '-r', $code ), array( 1 => array( 'pipe', 'w' ), 2 => array( 'pipe', 'w' ) ), $pipes, $folder );
+		$process = proc_open(
+			array( PHP_BINARY, '-r', $code ),
+			array(
+				1 => array( 'pipe', 'w' ),
+				2 => array( 'pipe', 'w' ),
+			),
+			$pipes,
+			$folder
+		);
 		$output  = stream_get_contents( $pipes[1] );
 		$errors  = stream_get_contents( $pipes[2] );
 		proc_close( $process );
