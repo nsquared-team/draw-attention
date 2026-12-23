@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# Runs Draw Attention's tests on a plugin zip, the same way here and in CI.
+#
+# Usage: tests/run.sh [suite...]      (default: every suite)
+#   packaging  what is in the zip
+#   php        PHPUnit: logic, permissions and data
+#   scripts    the shell checks in tests/e2e
+#   browser    Playwright, in the container that holds the pinned browsers
+#
+# PLUGIN_ZIP       zip to test (default: built from this checkout)
+# BROWSER_ARGS     more arguments for Playwright, such as --project=webkit
+# PHPUNIT_ARGS     more arguments for PHPUnit, such as --filter=Load
+# SCRIPT           one file of tests/e2e (default: all)
+# WP_ENV_CORE and WP_ENV_PHP_VERSION pick the WordPress and PHP versions.
+#
+# Needs Docker, Node 20 or later, and PHP on this machine.
+set -euo pipefail
+cd "$(dirname "$0")"
+ROOT="$(cd .. && pwd)"
+SITE_URL="${SITE_URL:-http://localhost:8888}"
+PLAYWRIGHT_IMAGE="mcr.microsoft.com/playwright:v1.66.1-noble"
+SUITES="${*:-packaging php scripts browser}"
+export PATH="$PWD/node_modules/.bin:$PATH"
+
+wants() { [[ " $SUITES " == *" $1 "* ]]; }
+
+if [ -z "${PLUGIN_ZIP:-}" ]; then
+  bash build-zip.sh
+  PLUGIN_ZIP="$ROOT/build/draw-attention.zip"
+fi
+rm -rf "$ROOT/build/draw-attention"
+unzip -q "$PLUGIN_ZIP" -d "$ROOT/build"
+mkdir -p build
+
+if wants packaging; then
+  bash packaging/check-build.sh "$ROOT/build/draw-attention"
+fi
+
+if wants php || wants scripts || wants browser; then
+  [ -x node_modules/.bin/wp-env ] || npm ci --no-audit --no-fund
+  # The start downloads WordPress and its images, so one lost connection gets a second try.
+  wp-env start || wp-env start
+  wp-env run cli wp plugin activate draw-attention
+fi
+
+if wants php; then
+  wp-env run tests-cli --env-cwd=wp-content/da-tests/php composer install --no-interaction --no-progress
+  # shellcheck disable=SC2086 # PHPUNIT_ARGS holds several arguments.
+  wp-env run tests-cli --env-cwd=wp-content/da-tests/php \
+    vendor/bin/phpunit --log-junit ../build/php.xml ${PHPUNIT_ARGS:-}
+fi
+
+if wants scripts; then
+  # shellcheck disable=SC2231 # SCRIPT is a file name, or unset for all of them.
+  for script in e2e/${SCRIPT:-*.sh}; do
+    echo "=== $script"
+    bash "$script" "$SITE_URL"
+  done
+fi
+
+if wants browser; then
+  # shellcheck disable=SC2086 # BROWSER_ARGS holds several arguments.
+  docker run --rm --init --network host --ipc host \
+    --user "$(id -u):$(id -g)" -e HOME=/tmp -e CI -e SITE_URL="$SITE_URL" \
+    -v "$ROOT:/repo" -w /repo/tests "$PLAYWRIGHT_IMAGE" \
+    npx playwright test --config browser/playwright.config.mjs ${BROWSER_ARGS:-}
+fi

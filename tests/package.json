@@ -1,0 +1,13 @@
+{
+  "name": "draw-attention-tests",
+  "private": true,
+  "description": "Test tools for Draw Attention. Nothing here ships with the plugin.",
+  "scripts": {
+    "test": "bash run.sh"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1",
+    "@wordpress/env": "12.4.1"
+  }
+}
