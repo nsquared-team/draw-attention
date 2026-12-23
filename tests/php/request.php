@@ -6,7 +6,7 @@
  * Some handlers end with die(), which ends this script too. AccessTest then starts it again
  * with the requests that are left.
  *
- * Everything a request stores is undone, because its database transaction never commits.
+ * What a request stores is undone, because its database transaction never commits.
  *
  * Usage: php request.php <handler> <role>/<post status>/<nonce: right, wrong or missing>...
  */
@@ -67,6 +67,9 @@ $da_hooks = $wp_filter;
 function da_send_request( $role, $status, $nonce ) {
 	global $wpdb, $da_name, $da_handler, $da_is_ajax, $da_code, $da_body, $da_running;
 
+	// Another WordPress that starts meanwhile stores its schedule. At the default level the
+	// database then cancels this transaction.
+	$wpdb->query( 'SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED' );
 	$wpdb->query( 'START TRANSACTION' );
 	// Requests start side by side, but store one after the other, so none waits on another's rows.
 	$wpdb->query( "SELECT option_id FROM $wpdb->options WHERE option_name = 'siteurl' FOR UPDATE" );
@@ -142,6 +145,11 @@ function da_print_result() {
 		ob_end_flush();
 	}
 	wp_cache_flush();
+	if ( ! empty( $GLOBALS['EZSQL_ERROR'] ) ) {
+		// Without a RESULT the test fails and shows this.
+		echo "\nThe database failed: ", wp_json_encode( $GLOBALS['EZSQL_ERROR'] ), "\n";
+		exit( 1 );
+	}
 	$answer = array(
 		'code' => $da_code,
 		'body' => $da_body,

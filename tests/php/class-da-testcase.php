@@ -13,12 +13,13 @@ abstract class DA_TestCase extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Undo what the test did to the sent form, too.
+	 * Undo what the test did to the sent form and the uploads, too.
 	 */
 	public function tear_down() {
 		$_POST    = array();
 		$_GET     = array();
 		$_REQUEST = array();
+		$this->remove_added_uploads();
 		parent::tear_down();
 	}
 

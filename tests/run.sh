@@ -55,9 +55,12 @@ fi
 
 if wants php; then
   wp-env run tests-cli --env-cwd=wp-content/da-tests/php composer install --no-interaction --no-progress
+  : >build/php.xml
   # shellcheck disable=SC2086 # PHPUNIT_ARGS holds several arguments.
   wp-env run tests-cli --env-cwd=wp-content/da-tests/php \
     vendor/bin/phpunit --log-junit /var/www/html/wp-content/da-tests/build/php.xml ${PHPUNIT_ARGS:-}
+  # Plugin code that calls exit ends PHPUnit early, and without an error.
+  [ -s build/php.xml ] || { echo "PHPUnit stopped before its last test" >&2; exit 1; }
 fi
 
 if wants scripts; then

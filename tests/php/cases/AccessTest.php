@@ -5,6 +5,15 @@
 class AccessTest extends DA_TestCase {
 
 	const ROLES    = array( 'visitor', 'subscriber', 'contributor', 'author', 'editor', 'administrator' );
+	/** Functions that read only the address of a page, and where that page is tested. */
+	const READ_AN_ADDRESS = array(
+		'admin_init'                             => 'DataTest',
+		'load_from_hotspots_json'                => 'DataTest',
+		'display_third_party_js_conflict_notice' => 'ConflictTest',
+		'disable_third_party_js'                 => 'ConflictTest',
+		'shortcode_template.php'                 => 'RenderTest',
+		'redirect_pro_link'                      => 'Not tested: it opens our website.',
+	);
 	const STATUSES = array( 'publish', 'draft', 'pending', 'private', 'future', 'password' );
 
 	/**
@@ -88,7 +97,7 @@ class AccessTest extends DA_TestCase {
 			}
 		}
 
-		$this->assertSame( array(), array_values( array_diff( $this->functions_that_read_a_post(), $reads ) ), 'These functions read a sent form and have no access test. Add them to tests/php/handlers.php.' );
+		$this->assertSame( array(), array_values( array_diff( $this->functions_that_read_a_request(), $reads, array_keys( self::READ_AN_ADDRESS ) ) ), 'These functions read a request and have no access test. Add them to tests/php/handlers.php.' );
 	}
 
 	/**
@@ -106,11 +115,11 @@ class AccessTest extends DA_TestCase {
 	}
 
 	/**
-	 * The plugin's own functions that use $_POST or $_FILES. The CMB2 library is left
+	 * The plugin's own functions that read a request. The CMB2 library is left
 	 * out: it saves through the Update button, which the list holds. So is options.php, a
 	 * leftover page that nothing opens.
 	 */
-	private function functions_that_read_a_post() {
+	private function functions_that_read_a_request() {
 		$found = array();
 		foreach ( new RecursiveIteratorIterator( new RecursiveDirectoryIterator( DA_PLUGIN_DIR, FilesystemIterator::SKIP_DOTS ) ) as $file ) {
 			if ( '.php' !== substr( $file, -4 ) || false !== stripos( $file, '/lib/cmb2/' ) || '/views/options.php' === substr( $file, -18 ) ) {
@@ -121,7 +130,7 @@ class AccessTest extends DA_TestCase {
 			foreach ( $tokens as $i => $token ) {
 				if ( T_FUNCTION === $token[0] && isset( $tokens[ $i + 2 ] ) && T_STRING === $tokens[ $i + 2 ][0] ) {
 					$function = $tokens[ $i + 2 ][1];
-				} elseif ( T_VARIABLE === $token[0] && in_array( $token[1], array( '$_POST', '$_FILES' ), true ) ) {
+				} elseif ( T_VARIABLE === $token[0] && in_array( $token[1], array( '$_POST', '$_FILES', '$_GET', '$_REQUEST' ), true ) ) {
 					$found[] = $function;
 				}
 			}

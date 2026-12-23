@@ -30,8 +30,11 @@ class VisibilityTest extends DA_TestCase {
 				}
 				$template = apply_filters( 'template_include', 'theme.php' );
 				$this->assertSame( realpath( DA_PLUGIN_DIR . '/public/views/single-da_image.php' ), realpath( $template ) );
-				the_post();
-				return do_shortcode( '[drawattention ID="' . get_the_ID() . '"]' );
+				return $this->printed_by(
+					function () use ( $template ) {
+						include $template;
+					}
+				);
 			},
 			'feed'           => function () {
 				$post = self::factory()->post->create( array( 'post_content' => '[drawattention]' ) );

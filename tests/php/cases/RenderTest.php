@@ -92,7 +92,6 @@ class RenderTest extends DA_TestCase {
 	}
 
 	public function test_shortcodes_and_video_addresses_work_in_more_info() {
-		add_shortcode( 'da_hours', '__return_empty_string' );
 		add_shortcode(
 			'da_hours',
 			function () {
@@ -168,9 +167,9 @@ class RenderTest extends DA_TestCase {
 	}
 
 	/**
-	 * Only people who can fix it hear that an image is not finished.
+	 * A visitor never reads that an image is not finished. Its editor does.
 	 */
-	public function test_an_image_without_hotspots_says_so_only_to_its_editors() {
+	public function test_an_image_without_hotspots_says_so_to_its_editor_and_not_to_visitors() {
 		da_test_image( array( 'meta' => array( '_da_hotspots' => array() ) ) );
 		$this->assertStringNotContainsString( '<img', do_shortcode( '[drawattention]' ) );
 		$this->assertStringNotContainsString( 'define some clickable areas', do_shortcode( '[drawattention]' ) );
@@ -215,7 +214,7 @@ class RenderTest extends DA_TestCase {
 	}
 
 	/**
-	 * A page once ran a query per hotspot.
+	 * A page once ran far too many queries.
 	 */
 	public function test_more_hotspots_cost_no_more_database_queries() {
 		$queries_for = function ( $hotspots ) {

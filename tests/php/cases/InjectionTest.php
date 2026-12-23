@@ -1,6 +1,6 @@
 <?php
 /**
- * Nothing typed into a field can run as a script in a visitor's browser.
+ * Nothing typed on the edit screen can run as a script in a visitor's browser.
  */
 class InjectionTest extends DA_TestCase {
 

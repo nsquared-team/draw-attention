@@ -53,6 +53,7 @@ class RoundTripTest extends DA_TestCase {
 
 		$this->save_form( $id, $this->edit_form( $id ) );
 		$twice = $this->stored( $id );
+		// The backup copy has a test of its own, in DataTest.
 		unset( $once['_da_hotspots_json'], $twice['_da_hotspots_json'] );
 		$this->assertSame( $this->meaning( $once ), $this->meaning( $twice ), 'The second save changed what the first one stored.' );
 	}
@@ -102,7 +103,7 @@ class RoundTripTest extends DA_TestCase {
 		$this->save_form( $id, array_merge( $fields, $change, array( '_da_hotspots' => array( $more_info, $link ) ) ) );
 		$stored = $this->stored( $id );
 		unset( $stored['_da_hotspots_json'] );
-		$this->assertSame( $change, array_intersect_key( array_merge( $change, $stored ), $change ) );
+		$this->assertEquals( $change, array_intersect_key( $stored, $change ) );
 		$this->assertCount( 2, $stored['_da_hotspots'] );
 		$this->assertEquals( $more_info, array_intersect_key( $stored['_da_hotspots'][0], $more_info ) + array( 'action' => '' ) );
 		$this->assertEquals( $link, array_intersect_key( $stored['_da_hotspots'][1], $link ) );

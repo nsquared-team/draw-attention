@@ -1,15 +1,12 @@
 <?php
 /**
- * The parts of other plugins that Draw Attention looks for. The nightly run uses the real
- * plugins where they are free. These cover the paid ones, and every pull request.
+ * The parts of other plugins that Draw Attention looks for.
  */
 
 // phpcs:disable Generic.Files.OneObjectStructurePerFile.MultipleFound
 namespace MainWP\Child {
 	/** MainWP Child: strips the version from script addresses when its option says so. */
 	class MainWP_Security {
-		public static $updates = array();
-
 		public static function update_security_option( $name, $value ) {
 			$options          = get_option( 'mainwp_security' );
 			$options[ $name ] = $value;

@@ -8,7 +8,7 @@ NETWORK="$1"
 # A folder and a table prefix of its own, so runs never meet.
 SITE=$(mktemp -d)
 TESTS=/var/www/html/wp-content/da-tests
-PREFIX=up${RANDOM}_
+PREFIX=up$(date +%s)_
 cp -R /var/www/html/wp-admin /var/www/html/wp-includes /var/www/html/*.php "$SITE/"
 rm "$SITE/wp-config.php"
 mkdir -p "$SITE/wp-content/plugins" "$SITE/wp-content/themes" "$SITE/wp-content/uploads"
@@ -24,7 +24,9 @@ else
   FLAG= ON=
 fi
 
-wp plugin install draw-attention --activate$ON --quiet
+# One lost connection to WordPress.org gets a second try.
+install() { wp plugin install draw-attention --activate$ON --quiet; }
+install || install
 OLD=$(wp plugin get draw-attention --field=version)
 wp eval "
   require '$TESTS/site/sample.php';
@@ -40,9 +42,20 @@ wp eval "
   da_test_image( array( 'meta' => array( '_da_hotspots' => \$awkward ) ) );
 " --user=admin
 
-# Everything stored, and the page a visitor gets.
+# Everything stored, and what a visitor gets: each area, and every word. Tags may change.
 data() { wp db query "SELECT ID, post_title, post_status, post_content, post_modified FROM ${PREFIX}posts ORDER BY ID; SELECT post_id, meta_key, meta_value FROM ${PREFIX}postmeta ORDER BY meta_id; SELECT option_name, option_value FROM ${PREFIX}options WHERE option_name LIKE 'da\_%' OR option_name LIKE 'drag-drop%' ORDER BY option_name"; }
-page() { wp eval 'echo do_shortcode( "[drawattention]" );'; }
+page() {
+  wp eval '
+    $html = do_shortcode( "[drawattention]" );
+    preg_match_all( "/<area.*?>/s", $html, $areas );
+    foreach ( $areas[0] as $area ) {
+      preg_match_all( "/\\s(shape|coords|href|title|target)=([\"\x27]).*?\\2/s", $area, $parts );
+      sort( $parts[0] );
+      echo "<area", implode( "", $parts[0] ), "\n";
+    }
+    echo trim( preg_replace( "/\s+/", "\n", wp_strip_all_tags( $html ) ) ), "\n";
+  '
+}
 
 data >before.data
 page >before.page

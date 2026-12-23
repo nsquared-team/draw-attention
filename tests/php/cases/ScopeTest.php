@@ -4,11 +4,20 @@
  */
 class ScopeTest extends DA_TestCase {
 
+	/** The scripts and styles WordPress started with, the block's among them. */
+	private $from_the_start;
+
 	public function set_up() {
 		parent::set_up();
 		$this->act_as( 'administrator' );
+		$this->from_the_start  = array( wp_scripts(), wp_styles() );
 		$GLOBALS['wp_scripts'] = new WP_Scripts();
 		$GLOBALS['wp_styles']  = new WP_Styles();
+	}
+
+	public function tear_down() {
+		list( $GLOBALS['wp_scripts'], $GLOBALS['wp_styles'] ) = $this->from_the_start;
+		parent::tear_down();
 	}
 
 	/**
@@ -103,15 +112,17 @@ class ScopeTest extends DA_TestCase {
 	public function test_every_file_we_load_exists() {
 		$this->open_admin_screen( 'da_image', 'post.php', 'da_image' );
 		do_action( 'wp_enqueue_scripts' );
-		$checked = 0;
-		foreach ( array_merge( wp_scripts()->registered, wp_styles()->registered ) as $file ) {
+		$checked = array();
+		$queues  = array_merge( $this->from_the_start, array( wp_scripts(), wp_styles() ) );
+		foreach ( array_merge( ...array_map( 'array_values', array_column( $queues, 'registered' ) ) ) as $file ) {
 			$place = strpos( (string) $file->src, '/plugins/draw-attention/' );
 			if ( $place ) {
 				$this->assertFileExists( WP_PLUGIN_DIR . substr( $file->src, $place + 8 ) );
-				++$checked;
+				$checked[] = basename( $file->src );
 			}
 		}
-		$this->assertGreaterThan( 10, $checked );
+		$this->assertGreaterThan( 10, count( $checked ) );
+		$this->assertContains( 'draw-attention-block.js', $checked );
 	}
 
 	public function test_a_page_loads_our_files_only_with_an_image_on_it() {
