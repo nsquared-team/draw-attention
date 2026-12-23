@@ -16,6 +16,9 @@ class AccessTest extends DA_TestCase {
 	);
 	const STATUSES        = array( 'publish', 'draft', 'pending', 'private', 'future', 'password' );
 
+	/** What came back for each request, for the message of a failure. */
+	private $answers = array();
+
 	/**
 	 * Send requests to fresh WordPresses, eight at a time.
 	 *
@@ -39,6 +42,7 @@ class AccessTest extends DA_TestCase {
 				preg_match_all( '/^RESULT (.*)$/m', $output, $lines );
 				foreach ( $lines[1] as $line ) {
 					list( $request, $worked ) = json_decode( $line, true );
+					$this->answers[ $request ] = $line;
 					$results[ $request ]      = $worked ? 'done' : 'refused';
 				}
 			}
@@ -66,7 +70,8 @@ class AccessTest extends DA_TestCase {
 			}
 		}
 		$actual = $this->send( $name, array_keys( $expected ) );
-		$this->assertSame( array(), array_diff_assoc( $actual, $expected ), "These role/post status/nonce requests to $name went the wrong way." );
+		$wrong  = array_diff_assoc( $actual, $expected );
+		$this->assertSame( array(), $wrong, "These role/post status/nonce requests to $name went the wrong way.\n" . implode( "\n", array_intersect_key( $this->answers, $wrong ) ) );
 		$this->assertCount( count( $expected ), $actual );
 	}
 

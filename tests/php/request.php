@@ -154,7 +154,7 @@ function da_print_result() {
 		'code' => $da_code,
 		'body' => $da_body,
 	);
-	echo "\nRESULT ", wp_json_encode( array( $request, $da_handler['worked']( $id, $new_picture, $answer ) ) ), "\n";
+	echo "\nRESULT ", wp_json_encode( array( $request, $da_handler['worked']( $id, $new_picture, $answer ), $answer, error_get_last() ), JSON_PARTIAL_OUTPUT_ON_ERROR ), "\n";
 
 	$wpdb->query( 'ROLLBACK' );
 	wp_cache_flush();

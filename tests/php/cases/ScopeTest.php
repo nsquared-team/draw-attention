@@ -49,6 +49,8 @@ class ScopeTest extends DA_TestCase {
 		set_current_screen( $screen );
 		if ( 'da_image' === $post_type ) {
 			cmb2_bootstrap();
+			// CMB2 asks for this once per PHP process, and an earlier test may have used that up.
+			add_action( 'admin_footer', array( 'CMB2_JS', 'enqueue' ), 8 );
 		}
 		do_action( 'admin_enqueue_scripts', $hook );
 		return $this->printed_by(
