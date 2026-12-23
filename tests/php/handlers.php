@@ -50,22 +50,32 @@ return array(
 		'reads'   => array( 'ajax_upload_image_file' ),
 		'nonce'   => array( 'photo-upload', '_ajax_nonce' ),
 		'send'    => function ( $id ) {
+			// The plugin moves the file away, so each request brings its own. It lands in a
+			// folder outside the site, where the plugin can also read it back by its address.
+			$folder = get_temp_dir() . 'da-uploads';
+			add_filter(
+				'upload_dir',
+				function ( $uploads ) use ( $folder ) {
+					return array_merge( $uploads, array_fill_keys( array( 'path', 'url', 'basedir', 'baseurl' ), $folder ), array( 'subdir' => '' ) );
+				}
+			);
+			wp_mkdir_p( $folder );
+			$sent = wp_tempnam( 'da-sent' );
+			copy( ABSPATH . 'wp-includes/images/media/default.png', $sent );
 			$_FILES['async-upload'] = array(
-				'name'     => 'new-picture.png',
+				'name'     => 'sent-picture.png',
 				'type'     => 'image/png',
-				'tmp_name' => ABSPATH . 'wp-admin/images/wordpress-logo.png',
+				'tmp_name' => $sent,
 				'error'    => 0,
-				'size'     => 100,
+				'size'     => filesize( $sent ),
 			);
 			return array(
 				'postID' => $id,
 				'action' => 'dgd_upload_featured_image',
 			);
 		},
-		'worked'  => function ( $id, $new_picture, $answer ) {
-			// PHP takes files only from a real upload, which uploader-access.sh sends.
-			// Getting as far as that refusal means the request was let in.
-			return 400 === $answer['code'];
+		'worked'  => function ( $id ) {
+			return false !== strpos( (string) get_attached_file( get_post_thumbnail_id( $id ) ), 'sent-picture' );
 		},
 	),
 	'wp_ajax_hotspot_update_custom_fields' => array(
