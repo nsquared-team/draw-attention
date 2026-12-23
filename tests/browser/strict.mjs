@@ -79,3 +79,7 @@ export { expect };
 /** The hotspot with this title, once it is drawn. */
 export const hotspot = (scope, title) =>
   scope.locator(`path.leaflet-interactive[aria-label="${title}"]`);
+
+/** The text the More Info box shows now: a hotspot's, or the default text. */
+export const moreInfo = (scope) =>
+  scope.locator(".hotspots-placeholder > .visible");

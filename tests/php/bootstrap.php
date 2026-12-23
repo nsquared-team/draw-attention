@@ -23,3 +23,6 @@ tests_add_filter(
 
 require $da_library . '/includes/bootstrap.php';
 require __DIR__ . '/class-da-testcase.php';
+
+// Show deprecations too, whatever the site's debug setting says.
+error_reporting( -1 );

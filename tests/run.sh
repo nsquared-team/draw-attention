@@ -28,7 +28,9 @@ if [ -z "${PLUGIN_ZIP:-}" ]; then
   bash build-zip.sh
   PLUGIN_ZIP="$ROOT/build/draw-attention.zip"
 fi
-rm -rf "$ROOT/build/draw-attention"
+# Empty the folder rather than replace it: a running site has it mounted.
+mkdir -p "$ROOT/build/draw-attention"
+find "$ROOT/build/draw-attention" -mindepth 1 -delete
 unzip -q "$PLUGIN_ZIP" -d "$ROOT/build"
 mkdir -p build
 
@@ -47,7 +49,7 @@ if wants php; then
   wp-env run tests-cli --env-cwd=wp-content/da-tests/php composer install --no-interaction --no-progress
   # shellcheck disable=SC2086 # PHPUNIT_ARGS holds several arguments.
   wp-env run tests-cli --env-cwd=wp-content/da-tests/php \
-    vendor/bin/phpunit --log-junit ../build/php.xml ${PHPUNIT_ARGS:-}
+    vendor/bin/phpunit --log-junit /var/www/html/wp-content/da-tests/build/php.xml ${PHPUNIT_ARGS:-}
 fi
 
 if wants scripts; then
