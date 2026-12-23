@@ -15,6 +15,9 @@
     "empty": "",
     "very long": "@repeat:Long sentence with several words. :400"
   },
+  "text a copy loses": {
+    "typed quote entity": "A 5&quot; pipe"
+  },
   "html": {
     "link": "<p>Read <a href=\"https://example.com/?a=1&amp;b=2\" target=\"_blank\" rel=\"noopener\">more</a></p>",
     "inline style": "<p style=\"text-align: center;color: #ff0000\">Red</p>",

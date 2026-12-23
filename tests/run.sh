@@ -35,6 +35,7 @@ if [ -z "${PLUGIN_ZIP:-}" ]; then
   bash build-zip.sh
   PLUGIN_ZIP="$ROOT/build/draw-attention.zip"
 fi
+export PLUGIN_ZIP
 # Empty the folder rather than replace it: a running site has it mounted.
 mkdir -p "$ROOT/build/draw-attention"
 find "$ROOT/build/draw-attention" -mindepth 1 -delete
