@@ -97,3 +97,9 @@ jobs:
 
       - name: Run hotspot HTML save test
         run: bash tests/e2e/hotspot-html-save.sh http://localhost:8888
+
+      - name: Install Chromium for the browser test
+        run: npx playwright install --with-deps chromium
+
+      - name: Run hotspot keyboard test
+        run: bash tests/e2e/hotspot-keyboard.sh http://localhost:8888

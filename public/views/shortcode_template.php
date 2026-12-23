@@ -224,19 +224,21 @@ if ( empty( $settings['img_url'] ) ) : ?>
 				?>
 
 				<?php echo apply_filters( 'drawattention_hotspot_title', '<h2 class="hotspot-title">' . $hotspot['title'] . '</h2>', $hotspot ); ?>
-				<?php if ( ! empty( $hotspot['detail_image_id'] ) ) : ?>
+				<?php
+				$detail_image_img_tag = '';
+				if ( ! empty( $hotspot['detail_image_id'] ) ) {
+					$detail_image_img_tag = wp_get_attachment_image( $hotspot['detail_image_id'], apply_filters( 'da_detail_image_size', 'large', $hotspot, $settings['img_post'], $settings['img_settings'] ) );
+				}
+				if ( empty( $detail_image_img_tag ) && ! empty( $hotspot['detail_image'] ) ) {
+					// Known only by its URL: take the alt text from the Media Library when the URL is an attachment's, else mark it decorative.
+					$detail_image_attachment_id = attachment_url_to_postid( $hotspot['detail_image'] );
+					$detail_image_alt           = $detail_image_attachment_id ? get_post_meta( $detail_image_attachment_id, '_wp_attachment_image_alt', true ) : '';
+					$detail_image_img_tag       = '<img src="' . esc_url( $hotspot['detail_image'] ) . '" alt="' . esc_attr( $detail_image_alt ) . '" />';
+				}
+				?>
+				<?php if ( ! empty( $detail_image_img_tag ) ) : ?>
 					<div class="hotspot-thumb">
-						<?php
-						$detail_image_img_tag = wp_get_attachment_image( $hotspot['detail_image_id'], apply_filters( 'da_detail_image_size', 'large', $hotspot, $settings['img_post'], $settings['img_settings'] ) );
-						if ( empty( $detail_image_img_tag ) && ! empty( $hotspot['detail_image'] ) ) {
-							$detail_image_img_tag = '<img src="' . esc_url( $hotspot['detail_image'] ) . '" />';
-						}
-						echo $detail_image_img_tag;
-						?>
-					</div>
-				<?php elseif ( empty( $hotspot['detail_image_id'] ) && ! empty( $hotspot['detail_image'] ) ) : ?>
-					<div class="hotspot-thumb">
-						<img src="<?php echo esc_url( $hotspot['detail_image'] ); ?>">
+						<?php echo $detail_image_img_tag; ?>
 					</div>
 				<?php endif; ?>
 				<div class="hotspot-content">

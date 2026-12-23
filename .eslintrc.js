@@ -5,4 +5,5 @@ module.exports = {
     ecmaVersion: "latest",
   },
   extends: ["plugin:prettier/recommended"],
+  overrides: [{ files: ["*.mjs"], parserOptions: { sourceType: "module" } }],
 };
