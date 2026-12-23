@@ -129,4 +129,28 @@ class AccessTest extends DA_TestCase {
 		$this->assertNotEmpty( $found );
 		return array_unique( $found );
 	}
+
+	/**
+	 * Fields count only from someone who may delete others' posts, as in the plugin's other
+	 * forms. A site's own role can edit others' posts without that.
+	 */
+	public function test_the_fields_need_more_than_the_right_to_edit() {
+		$this->act_as( 'administrator' );
+		$id     = da_test_image();
+		$fields = $this->edit_form( $id );
+		$before = $this->stored( $id )['_da_map_more_info'];
+
+		$fields['_da_map_more_info'] = 'Changed';
+		foreach ( array( 'author', 'editor' ) as $role ) {
+			$this->act_as( $role );
+			wp_get_current_user()->add_cap( 'edit_others_posts' );
+			$this->assertTrue( current_user_can( 'edit_post', $id ) );
+			$_POST = wp_slash( $fields );
+			foreach ( CMB2_Boxes::get_all() as $box ) {
+				$_POST[ $box->nonce() ] = wp_create_nonce( $box->nonce() );
+			}
+			wp_update_post( array( 'ID' => $id ) );
+			$this->assertSame( 'editor' === $role ? 'Changed' : $before, $this->stored( $id )['_da_map_more_info'], "Fields sent by the $role role." );
+		}
+	}
 }
