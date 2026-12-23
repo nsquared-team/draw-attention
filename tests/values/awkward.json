@@ -31,6 +31,7 @@
     "single quote attribute break": "' onfocus='window.daHacked=1' autofocus='",
     "svg load": "<svg onload=\"window.daHacked=1\"></svg>",
     "closing script": "</script><script>window.daHacked=1</script>",
+    "closing style": "</style><script>window.daHacked=1</script>",
     "closing textarea": "</textarea><script>window.daHacked=1</script>",
     "encoded tag": "&lt;img src=x onerror=window.daHacked=1&gt;",
     "javascript address": "javascript:window.daHacked=1"

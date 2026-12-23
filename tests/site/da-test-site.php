@@ -131,6 +131,10 @@ add_action(
 				);
 			},
 			'page'     => function ( $request ) {
+				// Typed by the administrator, whose HTML WordPress keeps, or by a contributor.
+				$author = $request['by'] ? get_user_by( 'login', $request['by'] ) : get_user_by( 'login', 'admin' );
+				wp_set_current_user( $author ? $author->ID : wp_insert_user( array( 'user_login' => $request['by'], 'user_pass' => wp_generate_password(), 'role' => $request['by'] ) ) );
+				kses_init();
 				$id = wp_insert_post(
 					wp_slash(
 						array(
@@ -138,7 +142,7 @@ add_action(
 							'post_status'  => 'publish',
 							'post_title'   => 'Visit us',
 							'post_content' => $request['content'],
-							'post_author'  => 1,
+							'post_author'  => get_current_user_id(),
 						)
 					)
 				);
@@ -149,12 +153,15 @@ add_action(
 				);
 			},
 			'meta'     => function ( $request ) {
-				return array_map(
+				$meta = array_map(
 					function ( $values ) {
 						return maybe_unserialize( $values[0] );
 					},
 					get_post_meta( (int) $request['id'] )
 				);
+				// JavaScript would sort hotspots by their keys, and their order is what counts.
+				$meta['_da_hotspots'] = array_values( (array) $meta['_da_hotspots'] );
+				return $meta;
 			},
 		);
 		foreach ( $routes as $name => $callback ) {

@@ -69,7 +69,7 @@ fi
 
 if wants browser; then
   # shellcheck disable=SC2086 # BROWSER_ARGS holds several arguments.
-  docker run --rm --init --network host --ipc host \
+  docker run --rm --init --platform linux/amd64 --network host --ipc host \
     --user "$(id -u):$(id -g)" -e HOME=/tmp -e CI -e SITE_URL="$SITE_URL" \
     -v "$ROOT:/repo" -w /repo/tests "$PLAYWRIGHT_IMAGE" \
     npx playwright test --config browser/playwright.config.mjs ${BROWSER_ARGS:-}

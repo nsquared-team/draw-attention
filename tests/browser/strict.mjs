@@ -1,5 +1,17 @@
 import { test as base, expect } from "@playwright/test";
 
+/** What WordPress and the browsers themselves say on any site, with or without us. */
+const NOT_OURS = [
+  // A missing file is reported by its address instead.
+  /^Failed to load resource/,
+  // WordPress's text editor still uses an event that Chromium retires.
+  /unload is not allowed in this document/,
+  // Pages that fade into each other, left before the fade ended.
+  /ViewTransition/,
+  // Safari fetches the next page early on secure sites only.
+  /Prefetch request denied/,
+];
+
 /**
  * The one way every browser test starts.
  *
@@ -20,7 +32,8 @@ export const test = base.extend({
       await ask("reset");
       await use({
         image: (change = {}) => ask("image", change),
-        page: (content = "[drawattention]") => ask("page", { content }),
+        page: (content = "[drawattention]", by = "") =>
+          ask("page", { content, by }),
         meta: (id) => ask("meta", { id }),
       });
       expect(
@@ -36,16 +49,19 @@ export const test = base.extend({
     async ({ context }, use) => {
       const problems = [];
       const isOurs = (url) => url.includes("/plugins/draw-attention/");
-      context.on("weberror", (e) =>
-        problems.push(`script error: ${e.error().message}`),
-      );
+      context.on("weberror", (e) => {
+        const { message } = e.error();
+        if (!NOT_OURS.some((known) => known.test(message))) {
+          problems.push(`script error: ${message}`);
+        }
+      });
       context.on("console", (message) => {
-        // A missing file is reported below, with its address.
+        const text = message.text();
         if (
           message.type() === "error" &&
-          !message.text().startsWith("Failed to load resource")
+          !NOT_OURS.some((known) => known.test(text))
         ) {
-          problems.push(`console error: ${message.text()}`);
+          problems.push(`console error: ${text}`);
         }
       });
       context.on("response", (response) => {
@@ -83,3 +99,46 @@ export const hotspot = (scope, title) =>
 /** The text the More Info box shows now: a hotspot's, or the default text. */
 export const moreInfo = (scope) =>
   scope.locator(".hotspots-placeholder > .visible");
+
+/** The sample hotspots with their place on the 800 by 600 picture: left, top, width, height. */
+export const PLACES = {
+  Kitchen: [100, 100, 150, 150],
+  Garden: [350, 100, 150, 150],
+  Fountain: [575, 100, 150, 150],
+  Tickets: [100, 350, 150, 150],
+};
+
+/** Every hotspot lies on its own part of the picture, whatever size the picture has now. */
+export const expectInPlace = async (scope) => {
+  const drift = async () => {
+    const picture = await scope
+      .locator(".leaflet-image-layer")
+      .first()
+      .boundingBox();
+    if (!picture || picture.width < 50) {
+      return "the picture does not show";
+    }
+    const scale = picture.width / 800;
+    for (const [title, [left, top, width, height]] of Object.entries(PLACES)) {
+      const box = await hotspot(scope, title).first().boundingBox();
+      // Compared by its middle, because Firefox counts the line around a shape as part of it.
+      const off = box
+        ? Math.max(
+            Math.abs(
+              box.x + box.width / 2 - picture.x - (left + width / 2) * scale,
+            ),
+            Math.abs(
+              box.y + box.height / 2 - picture.y - (top + height / 2) * scale,
+            ),
+            Math.abs(box.width - width * scale) / 2,
+            Math.abs(box.height - height * scale) / 2,
+          )
+        : Infinity;
+      if (off > 3) {
+        return `${title} is ${off.toFixed(0)} pixels off`;
+      }
+    }
+    return "in place";
+  };
+  await expect.poll(drift, "hotspots on the picture").toBe("in place");
+};
