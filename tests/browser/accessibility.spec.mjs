@@ -17,7 +17,7 @@ const faults = async (page, part) => {
   );
 };
 
-test("the keyboard alone reaches, names, opens and leaves every hotspot", async ({
+test("the keyboard alone reaches and names every hotspot, opens its text and leaves", async ({
   page,
   site,
 }) => {
@@ -60,8 +60,11 @@ test("a screen reader hears what the picture is and what it is for", async ({
   await expect(drawing).toHaveAccessibleDescription(
     "Pick a room to read about it.",
   );
-  // Browsers know this element by its name, and ignore any other in a drawing.
-  await expect(drawing.locator("> desc")).toHaveCount(1);
+  // Browsers ignore a description that is not made for drawings.
+  expect(
+    await drawing.evaluate((svg) => svg.firstChild instanceof SVGDescElement),
+    "the description is the drawing's own",
+  ).toBe(true);
   await expect(drawing.getByRole("listitem")).toHaveCount(4);
 });
 

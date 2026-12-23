@@ -12,8 +12,14 @@ const TITLES = Object.values(hostile).filter(
 );
 
 const expectNothingRan = async (page) => {
-  // An image that fails to load runs its script a moment later.
-  await page.waitForLoadState("networkidle");
+  // An image that fails to load runs its script a moment later. The hostile ones all ask
+  // for "x", so once ours has failed theirs have too.
+  await page.evaluate(
+    () =>
+      new Promise((failed) =>
+        Object.assign(new Image(), { onerror: failed, src: "x" }),
+      ),
+  );
   expect(
     await page.evaluate(() => window.daHacked),
     "a script typed by a user ran",
@@ -36,15 +42,26 @@ test("hostile titles and links stay text", async ({ page, site }) => {
     coordinates: `${i * 80},10,${i * 80 + 60},10,${i * 80 + 60},90,${i * 80},90`,
     action: "",
   }));
+  spots.push({
+    title: "Link",
+    shape: "circle",
+    coordinates: "400,400,80",
+    action: "url",
+    "action-url-url": hostile["javascript address"],
+  });
   await site.image({
     post: { post_title: hostile["encoded tag"] },
     meta: { _da_hotspots: spots, _da_map_more_info: hostile["encoded tag"] },
   });
   await page.goto((await site.page()).bare);
   await expect(page.locator("path.leaflet-interactive")).toHaveCount(
-    TITLES.length,
+    spots.length,
   );
   await pointAtEverything(page);
+  await expect(moreInfo(page).getByRole("heading")).toHaveText(TITLES.at(-1));
+  // Before the click, because following a link may load the page anew.
+  await expectNothingRan(page);
+  await hotspot(page, "Link").click();
   await expectNothingRan(page);
 });
 
@@ -92,7 +109,6 @@ for (const [name, value] of Object.entries(hostile)) {
       "our script took over the typed image",
     ).toHaveCount(1);
     await pointAtEverything(page);
-    await expect(moreInfo(page).last()).toBeAttached();
     await expectNothingRan(page);
   });
 }

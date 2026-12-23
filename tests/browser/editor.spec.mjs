@@ -158,6 +158,9 @@ test("an owner moves a hotspot, then deletes its shape", async ({
   await row.getByRole("link", { name: "Clear All" }).click();
   await expect(field(row, "coordinates")).toHaveValue("");
   await expect(row.locator(".leaflet-draw-draw-circle")).toBeVisible();
+  await save(page);
+  const [{ title, coordinates }] = (await site.meta(image.id))._da_hotspots;
+  expect([title, coordinates ?? ""]).toEqual(["Attic", ""]);
 });
 
 test("an owner adds an area, names it and removes another", async ({
@@ -187,6 +190,7 @@ test("an owner adds an area, names it and removes another", async ({
     "Cellar",
   ]);
 });
+
 test("an image takes more than fifty areas", async ({
   page,
   site,
@@ -343,10 +347,9 @@ test("a new picture shows at once and hotspots draw on it", async ({
   await expect(picture).toHaveAttribute("src", /new-picture/);
   expect(before).not.toContain("new-picture");
   await expect(picture).toBeVisible();
-  await expect(field(area(page, 0), "coordinates")).toHaveAttribute(
-    "data-image-url",
-    /new-picture/,
-  );
+  await expect(
+    (await openArea(page, 0)).locator(".leaflet-image-layer"),
+  ).toHaveAttribute("src", /new-picture/);
 });
 
 test("a picture from the media library replaces the old one", async ({
@@ -354,14 +357,14 @@ test("a picture from the media library replaces the old one", async ({
   site,
   openAsAdmin,
 }) => {
-  await site.image();
+  const other = await site.meta((await site.image()).id);
   const image = await site.image();
   await openAsAdmin(image.edit);
   const picture = page.locator("#current-uploaded-image img");
   const before = await picture.getAttribute("src");
   await page.locator("#dgd_library_button").click();
   await page.getByRole("tab", { name: "Media Library" }).click();
-  await page.locator(".attachments .attachment").last().click();
+  await page.locator(`.attachments [data-id="${other._thumbnail_id}"]`).click();
   await page.locator(".media-toolbar .media-button-select").click();
   await expect(picture).not.toHaveAttribute("src", before);
   await expect(picture).toBeVisible();
@@ -379,6 +382,19 @@ test("the block shows the image in the editor and saves", async ({
   const block = frame
     .locator('[data-type="draw-attention/image"]')
     .or(page.locator('[data-type="draw-attention/image"]'));
+  await expect(block.locator("img.hotspots-image")).toBeVisible();
+  await expect(block).not.toContainText(/unexpected|invalid/i);
+
+  await page.evaluate(() => {
+    // WordPress greets a new user with a tour, which covers the buttons.
+    window.wp.data
+      .dispatch("core/preferences")
+      .set("core/edit-post", "welcomeGuide", false);
+    window.wp.data.dispatch("core/editor").editPost({ title: "Find us" });
+  });
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByTestId("snackbar")).toContainText("Page updated");
+  await page.reload();
   await expect(block.locator("img.hotspots-image")).toBeVisible();
   await expect(block).not.toContainText(/unexpected|invalid/i);
   await page.goto(url);

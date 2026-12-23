@@ -71,11 +71,19 @@ test("Elementor's popup shows the picture once", async ({ page, site }) => {
   await site.image();
   await page.goto((await site.page()).bare);
   await expect(hotspot(page, "Kitchen")).toBeVisible();
-  await page.evaluate(() =>
-    window.jQuery(document).trigger("elementor/popup/show"),
-  );
   // Drawn a second time first, or a count of one would prove nothing.
-  await expect(page.locator(".hotspots-map-container")).toHaveCount(2);
+  await page.evaluate(
+    () =>
+      new Promise((drawnTwice) => {
+        const count = () =>
+          document.querySelectorAll(".hotspots-map-container").length;
+        new MutationObserver(() => count() === 2 && drawnTwice()).observe(
+          document.body,
+          { childList: true, subtree: true },
+        );
+        window.jQuery(document).trigger("elementor/popup/show");
+      }),
+  );
   await expect(page.locator(".hotspots-map-container")).toHaveCount(1);
   await expectInPlace(page);
 });

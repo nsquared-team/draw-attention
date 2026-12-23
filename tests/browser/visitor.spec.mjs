@@ -142,11 +142,12 @@ test("a hotspot can lead to another place, here or in a new window", async ({
   );
   await page.goto(url);
 
-  // Safari on a phone blocks windows a script opens, so the plugin stays on the page there.
-  if (!isMobile) {
-    const opened = page.waitForEvent("popup");
-    await hotspot(page, "New window").click();
-    await expect(await opened).toHaveURL(/\/elsewhere\?a=1&b=2$/);
+  // Safari on a phone blocks windows a script opens, so the plugin uses the same one there.
+  const opened = isMobile ? page : page.waitForEvent("popup");
+  await hotspot(page, "New window").click();
+  await expect(await opened).toHaveURL(/\/elsewhere\?a=1&b=2$/);
+  if (isMobile) {
+    await page.goto(url);
   }
 
   await hotspot(page, "On this page").click();

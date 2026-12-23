@@ -2,7 +2,7 @@ import { test as base, expect } from "@playwright/test";
 
 /** What WordPress and the browsers themselves say on any site, with or without us. */
 const NOT_OURS = [
-  // A missing file is reported by its address instead.
+  // A failed request that counts is reported by its address instead.
   /^Failed to load resource/,
   // WordPress's text editor still uses an event that Chromium retires.
   /unload is not allowed in this document/,
@@ -48,7 +48,9 @@ export const test = base.extend({
   problems: [
     async ({ context }, use) => {
       const problems = [];
-      const isOurs = (url) => url.includes("/plugins/draw-attention/");
+      // The plugin's files, the pictures, and what the edit screen sends.
+      const isOurs = (url) =>
+        /\/plugins\/draw-attention\/|\/uploads\/|admin-ajax\.php/.test(url);
       context.on("weberror", (e) => {
         const { message } = e.error();
         if (!NOT_OURS.some((known) => known.test(message))) {
@@ -117,6 +119,19 @@ export const expectInPlace = async (scope) => {
       .boundingBox();
     if (!picture || picture.width < 50) {
       return "the picture does not show";
+    }
+    // Leaflet shows its own copy of the picture. The page lays out the real one under it.
+    const real = await scope
+      .locator("img.hotspots-image")
+      .first()
+      .boundingBox();
+    const apart = Math.max(
+      ...["x", "y", "width", "height"].map((side) =>
+        Math.abs(picture[side] - real[side]),
+      ),
+    );
+    if (apart > 3) {
+      return `the picture is ${apart.toFixed(0)} pixels from its place on the page`;
     }
     const scale = picture.width / 800;
     for (const [title, [left, top, width, height]] of Object.entries(PLACES)) {
