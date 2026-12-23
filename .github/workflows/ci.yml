@@ -5,9 +5,9 @@ on:
     # labeled and unlabeled are here for the changelog label step: it reads the
     # pull request's labels, so a label change has to run the job again.
     types: [opened, synchronize, reopened, labeled, unlabeled]
-  # The last step starts this by hand for the formatting commit it pushes, because a push
-  # made with the default token starts no workflow, and a pull request cannot merge until
-  # the checks have run on its newest commit.
+  # The last job starts this by hand for the formatting commit, because checks wait for a
+  # person's approval on a commit pushed with the default token, and a pull request cannot
+  # merge until they have run on its newest commit.
   workflow_dispatch:
     inputs:
       pull_request:
@@ -33,11 +33,11 @@ jobs:
     name: Static Code Analysis
     runs-on: ubuntu-latest
     # The last step pushes the formatter's fixes to the pull request's branch.
-    # Then it starts the checks on that commit.
     permissions:
       contents: write
-      actions: write
       pull-requests: read
+    outputs:
+      pushed: ${{ steps.push.outputs.pushed }}
     env:
       phpcs_config_flags: --standard=WordPress --ignore=vendor,node_modules --extensions=php --runtime-set testVersion 7.2
     steps:
@@ -128,14 +128,13 @@ jobs:
           git checkout composer.json
           git checkout composer.lock
           
-      # The push below will not trigger a new workflow because it uses the default GITHUB_TOKEN,
-      # so the step starts the checks itself. A run started that way pushes nothing, so
-      # this cannot go round in circles.
+      # The next job starts the checks on this commit. A run started that way pushes nothing,
+      # so this cannot go round in circles.
       - name: Commit and push changes
+        id: push
         if: ${{ github.event_name == 'pull_request' }}
         env:
           GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           # just a guard, we also should keep on excluding the minified files
           git restore "*min.*"
@@ -144,9 +143,27 @@ jobs:
           # The checkout keeps no token, so git logs in here, for this one push.
           gh auth setup-git
           git push origin "HEAD:refs/heads/${GITHUB_HEAD_REF}" || exit 0
-          # This workflow comes last: its new run replaces this one.
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+
+  # A job of its own, so the packages installed above never hold a token that can start
+  # workflows.
+  check-the-formatting-commit:
+    name: Check the formatting commit
+    needs: static-code-analysis
+    if: needs.static-code-analysis.outputs.pushed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
           gh workflow run tests.yml --ref "$GITHUB_HEAD_REF"
           gh workflow run plugin-check.yml --ref "$GITHUB_HEAD_REF"
+          # This workflow comes last: its new run replaces this one.
           for workflow in bugfix-test.yml ci.yml; do
             gh workflow run "$workflow" --ref "$GITHUB_HEAD_REF" -f pull_request="$PR_NUMBER" ||
               echo "::warning::$workflow did not start on the formatting commit. Push any commit to run it."

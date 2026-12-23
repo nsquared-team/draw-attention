@@ -7,6 +7,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SOURCE="$(cd "${1:-$ROOT}" && pwd)"
 mkdir -p "$ROOT/build"
 ZIP="${2:-$ROOT/build/draw-attention.zip}"
+ZIP="$(cd "$(dirname "$ZIP")" && pwd)/$(basename "$ZIP")"
 
 cd "$SOURCE"
 npm ci --no-audit --no-fund

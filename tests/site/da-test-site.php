@@ -40,7 +40,7 @@ class DA_Test_Messages {
 		if ( ! ( error_reporting() & $level ) ) {
 			return false;
 		}
-		$frames = array( compact( 'file', 'line' ) );
+		$frames = __FILE__ === $file ? array() : array( compact( 'file', 'line' ) );
 		foreach ( debug_backtrace( DEBUG_BACKTRACE_IGNORE_ARGS ) as $frame ) {
 			if ( isset( $frame['file'] ) && __FILE__ !== $frame['file'] ) {
 				$frames[] = $frame;
@@ -183,6 +183,19 @@ add_action(
 		wp_set_auth_cookie( get_user_by( 'login', sanitize_user( wp_unslash( $_GET['da_login'] ) ) )->ID );
 		wp_safe_redirect( isset( $_GET['to'] ) ? wp_unslash( $_GET['to'] ) : admin_url() );
 		exit;
+	}
+);
+
+/**
+ * A warning in the middle of the plugin's work, to prove that a test sees it.
+ */
+add_filter(
+	'da_render_hotspots',
+	function ( $hotspots ) {
+		if ( isset( $_GET['da_warning'] ) ) {
+			trigger_error( 'planted', E_USER_WARNING );
+		}
+		return $hotspots;
 	}
 );
 

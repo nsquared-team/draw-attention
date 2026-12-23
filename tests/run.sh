@@ -13,8 +13,12 @@
 # SCRIPT           one file of tests/e2e (default: all)
 # WP_ENV_CORE and WP_ENV_PHP_VERSION pick the WordPress and PHP versions.
 #
-# Needs Docker, Node 20 or later, and PHP on this machine.
+# Needs Docker, Node 20 or later, and PHP on this machine. The browser suite reaches the
+# site through Docker's host network, which Docker Desktop leaves off until you turn it on.
 set -euo pipefail
+if [ -n "${PLUGIN_ZIP:-}" ]; then
+  PLUGIN_ZIP="$(cd "$(dirname "$PLUGIN_ZIP")" && pwd)/$(basename "$PLUGIN_ZIP")"
+fi
 cd "$(dirname "$0")"
 ROOT="$(cd .. && pwd)"
 SITE_URL="${SITE_URL:-http://localhost:8888}"
@@ -22,6 +26,9 @@ PLAYWRIGHT_IMAGE="mcr.microsoft.com/playwright:v1.66.1-noble"
 SUITES="${*:-packaging php scripts browser}"
 export PATH="$PWD/node_modules/.bin:$PATH"
 
+for suite in $SUITES; do
+  [[ " packaging php scripts browser " == *" $suite "* ]] || { echo "No such suite: $suite" >&2; exit 1; }
+done
 wants() { [[ " $SUITES " == *" $1 "* ]]; }
 
 if [ -z "${PLUGIN_ZIP:-}" ]; then

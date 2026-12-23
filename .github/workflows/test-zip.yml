@@ -1,5 +1,5 @@
-# Tests one built plugin zip. Pull requests, the nightly and the release gate all call
-# this, so a test is written once and runs on the exact files a customer gets.
+# Tests one built plugin zip, the exact files a customer gets. Any workflow that has a zip
+# to test calls this, so a test is written once.
 # tests/run.sh holds the logic, and runs the same suites on your own machine.
 name: Test a plugin zip
 

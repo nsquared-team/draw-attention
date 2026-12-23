@@ -58,7 +58,7 @@ jobs:
 
       - run: bash tests/ci/check-workflows.sh
 
-  # The one check a merge waits for, so adding a job never needs a settings change.
+  # The one check for the branch rules to require, so adding a job needs no settings change.
   passed:
     name: Tests passed
     needs: [build, test, workflows]

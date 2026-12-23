@@ -12,7 +12,7 @@ cd "$(dirname "$0")/../.."
 fail=0
 err() { echo "FAIL: $*" >&2; fail=1; }
 
-# The two ignored files predate this check and pin a retired version of an action.
+# Two workflows older than this check use a retired version of an action. Leave that one be.
 docker run --rm -v "$PWD:/repo:ro" -w /repo \
   rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 \
   -color=false -shellcheck= -ignore 'the runner of "actions/checkout@v2" action is too old' || fail=1

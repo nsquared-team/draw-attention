@@ -31,6 +31,12 @@ test("a missing plugin file fails a test", async ({ page }) => {
   await page.waitForLoadState("networkidle");
 });
 
+test("a PHP warning from the plugin fails a test", async ({ page, site }) => {
+  test.fail();
+  await site.image();
+  await page.goto((await site.page()).bare + "&da_warning=1");
+});
+
 test("a page with none of them passes", async ({ page }) => {
   await plant(page, "<p>Fine</p>");
   await page.goto("/planted");
