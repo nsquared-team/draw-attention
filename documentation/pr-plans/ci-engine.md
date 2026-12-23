@@ -13,11 +13,11 @@ Risk: a wrong workflow blocks pull requests. Reverting the merge commit restores
 The load-bearing 1%: `Tests passed` must fail when any job fails, is cancelled or is skipped.
 
 ## Definition of Done
-- [ ] One workflow takes a plugin zip and runs every suite on it, and pull requests call it.
-- [ ] `Tests passed` is red when a job fails, is cancelled or is skipped.
-- [ ] A PHP warning, a script error and a missing plugin file each fail a browser test by name.
-- [ ] Each past bug this part covers fails with a clear name on its old code and passes on current code.
-- [ ] A bug fix without a test that fails on the old code is refused, and a stated exception passes.
-- [ ] The suite passed 5 times in a row.
-- [ ] One command runs the suite locally from a clean clone.
-- [ ] The plugin zip holds none of the new files, and no plugin file changed.
+- [x] One workflow takes a plugin zip and runs every suite on it, and pull requests call it.
+- [x] `Tests passed` is red when a job fails, is cancelled or is skipped.
+- [x] A PHP warning, a script error and a missing plugin file each fail a browser test by name.
+- [x] Each past bug this part covers fails with a clear name on its old code and passes on current code.
+- [x] A bug fix without a test that fails on the old code is refused, and a stated exception passes.
+- [x] The suite passed 5 times in a row.
+- [x] One command runs the suite locally from a clean clone.
+- [x] The plugin zip holds none of the new files, and no plugin file changed.
