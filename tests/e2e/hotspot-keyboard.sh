@@ -35,6 +35,7 @@ cli eval "update_post_meta( $IMAGE_ID, '_da_hotspots', array(
   array( 'title' => 'Alpha spot', 'description' => 'Alpha text', 'coordinates' => '10,10,60,10,60,60', 'shape' => 'polygon', 'detail_image' => wp_get_attachment_url( $DETAIL_ID ) ),
   array( 'title' => 'Beta spot', 'description' => 'Beta text', 'coordinates' => '70,10,120,10,120,60', 'shape' => 'polygon', 'detail_image' => 'https://example.com/not-an-attachment.png', 'detail_image_id' => 999999 ),
   array( 'title' => 'Gamma link', 'coordinates' => '130,10,180,10,180,60', 'shape' => 'polygon', 'action' => 'url', 'action-url-url' => 'https://example.com/' ),
+  array( 'title' => '', 'description' => 'Untitled text', 'coordinates' => '190,10,240,10,240,60', 'shape' => 'polygon' ),
 ) );"
 PAGE_ID=$(cli post create --post_type=page --post_title="Keyboard Page" --post_status=publish --post_content="[drawattention ID=$IMAGE_ID]" --porcelain | tail -1 | tr -dc '0-9')
 [ -n "$PAGE_ID" ]

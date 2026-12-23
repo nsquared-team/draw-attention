@@ -343,6 +343,8 @@ if ( ! class_exists( 'DrawAttention' ) ) {
 				array(
 					'isLoggedIn' => is_user_logged_in(),
 					'closeLabel' => __( 'Close', 'draw-attention' ),
+					/* translators: %d: the hotspot's position on the image, used as its name when it has no title */
+					'hotspotLabel' => __( 'Hotspot %d', 'draw-attention' ),
 					'isAdmin'    => current_user_can( 'administrator' ),
 				)
 			);

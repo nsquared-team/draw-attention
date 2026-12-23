@@ -23,3 +23,4 @@ Risk: every More Info and URL hotspot on every site changes role, so a site's ow
 - [x] The test closes the browser on every exit path.
 - [x] A search of the plugin finds no other shape given the list item role and no other detail image printed without alt.
 - [x] A focused hotspot shows a visible focus ring.
+- [x] A hotspot with no title is announced by its position, such as "Hotspot 4", in a translatable string; the keyboard test fails without it.

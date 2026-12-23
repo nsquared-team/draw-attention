@@ -609,8 +609,15 @@
   var shapeA11y = function ($shape, areaData, img) {
     $shape.data("areaData", areaData);
     $shape.attr("tabindex", "0");
-    $shape.attr("aria-label", areaData.title);
-    $shape.attr("name", areaData.title);
+    // An untitled hotspot is named by its position, so it is never announced blank
+    var name =
+      areaData.title ||
+      drawattentionData.hotspotLabel.replace(
+        "%d",
+        img.closest(".hotspots-container").find("path[tabindex]").length,
+      );
+    $shape.attr("aria-label", name);
+    $shape.attr("name", name);
     if (areaData.action === "url") {
       $shape.attr("role", "link");
       return;

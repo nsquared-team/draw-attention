@@ -40,6 +40,10 @@ try {
 
   // Roles and names
   check(
+    (await spot("Hotspot 4").count()) === 1,
+    "an untitled hotspot has no name",
+  );
+  check(
     (await attr("Alpha spot", "role")) === "button",
     "a More Info hotspot is not a button",
   );
