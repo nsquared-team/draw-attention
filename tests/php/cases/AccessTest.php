@@ -4,7 +4,7 @@
  */
 class AccessTest extends DA_TestCase {
 
-	const ROLES    = array( 'visitor', 'subscriber', 'contributor', 'author', 'editor', 'administrator' );
+	const ROLES = array( 'visitor', 'subscriber', 'contributor', 'author', 'editor', 'administrator' );
 	/** Functions that read only the address of a page, and where that page is tested. */
 	const READ_AN_ADDRESS = array(
 		'admin_init'                             => 'DataTest',
@@ -14,7 +14,7 @@ class AccessTest extends DA_TestCase {
 		'shortcode_template.php'                 => 'RenderTest',
 		'redirect_pro_link'                      => 'Not tested: it opens our website.',
 	);
-	const STATUSES = array( 'publish', 'draft', 'pending', 'private', 'future', 'password' );
+	const STATUSES        = array( 'publish', 'draft', 'pending', 'private', 'future', 'password' );
 
 	/**
 	 * Send requests to fresh WordPresses, eight at a time.

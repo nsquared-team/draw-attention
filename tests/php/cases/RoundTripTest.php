@@ -137,8 +137,8 @@ class RoundTripTest extends DA_TestCase {
 	 * @dataProvider values
 	 */
 	public function test_a_copy_on_another_site_is_the_same( $kind, $value ) {
-		$id     = da_test_image();
-		$fields = $this->edit_form( $id );
+		$id                                       = da_test_image();
+		$fields                                   = $this->edit_form( $id );
 		$fields['_da_hotspots'][0]['description'] = $value;
 		$fields['_da_map_more_info']              = $value;
 		if ( 'text' === $kind ) {

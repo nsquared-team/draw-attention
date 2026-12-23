@@ -127,11 +127,11 @@ class ConflictTest extends DA_TestCase {
 				'meta' => array(
 					'_da_hotspots' => array(
 						array(
-							'action'                        => 'bigcommerce',
+							'action' => 'bigcommerce',
 							'action-bigcommerce-product-id' => $product,
 						) + $plain,
 						array(
-							'action'                        => 'bigcommerce',
+							'action' => 'bigcommerce',
 							'action-bigcommerce-product-id' => 999999,
 						) + $plain,
 						$plain,

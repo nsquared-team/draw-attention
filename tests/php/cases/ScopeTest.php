@@ -61,16 +61,16 @@ class ScopeTest extends DA_TestCase {
 
 	public function other_screens() {
 		return array(
-			'dashboard'     => array( 'dashboard', 'index.php', 'post' ),
-			'posts'         => array( 'edit-post', 'edit.php', 'post' ),
-			'a post'        => array( 'post', 'post.php', 'post' ),
-			'a new page'    => array( 'page', 'post-new.php', 'page' ),
-			'media'         => array( 'upload', 'upload.php', 'attachment' ),
-			'plugins'       => array( 'plugins', 'plugins.php', 'post' ),
-			'widgets'       => array( 'widgets', 'widgets.php', 'post' ),
-			'menus'         => array( 'nav-menus', 'nav-menus.php', 'post' ),
-			'users'         => array( 'users', 'users.php', 'post' ),
-			'settings'      => array( 'options-general', 'options-general.php', 'post' ),
+			'dashboard'      => array( 'dashboard', 'index.php', 'post' ),
+			'posts'          => array( 'edit-post', 'edit.php', 'post' ),
+			'a post'         => array( 'post', 'post.php', 'post' ),
+			'a new page'     => array( 'page', 'post-new.php', 'page' ),
+			'media'          => array( 'upload', 'upload.php', 'attachment' ),
+			'plugins'        => array( 'plugins', 'plugins.php', 'post' ),
+			'widgets'        => array( 'widgets', 'widgets.php', 'post' ),
+			'menus'          => array( 'nav-menus', 'nav-menus.php', 'post' ),
+			'users'          => array( 'users', 'users.php', 'post' ),
+			'settings'       => array( 'options-general', 'options-general.php', 'post' ),
 			'another plugin' => array( 'toplevel_page_other', 'toplevel_page_other', 'post' ),
 		);
 	}

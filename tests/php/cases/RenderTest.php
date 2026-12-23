@@ -81,7 +81,14 @@ class RenderTest extends DA_TestCase {
 
 	public function test_the_detail_image_shows_from_the_library_or_from_an_address() {
 		$picture = da_test_picture();
-		da_test_image( $this->hotspots( array( 'detail_image_id' => $picture, 'detail_image' => 'https://example.com/a.png' ) ) );
+		da_test_image(
+			$this->hotspots(
+				array(
+					'detail_image_id' => $picture,
+					'detail_image'    => 'https://example.com/a.png',
+				)
+			)
+		);
 		$this->assertStringContainsString( 'da-sample-map', $this->attribute( $this->page(), '//*[@class="hotspot-thumb"]/img', 'src' ) );
 
 		wp_delete_attachment( $picture, true );
@@ -224,7 +231,7 @@ class RenderTest extends DA_TestCase {
 			do_shortcode( '[drawattention]' );
 			return get_num_queries() - $before;
 		};
-		$one = $queries_for( array( da_test_hotspots()[0] ) );
+		$one         = $queries_for( array( da_test_hotspots()[0] ) );
 		$this->assertLessThanOrEqual( 12, $one, 'One image needs too many queries.' );
 		$this->assertSame( $one, $queries_for( array_fill( 0, 40, da_test_hotspots()[0] ) ) );
 	}
