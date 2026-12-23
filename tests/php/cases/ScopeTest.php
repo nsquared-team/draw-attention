@@ -10,7 +10,11 @@ class ScopeTest extends DA_TestCase {
 	public function set_up() {
 		parent::set_up();
 		$this->act_as( 'administrator' );
-		$this->from_the_start  = array( wp_scripts(), wp_styles() );
+		$this->from_the_start = array( wp_scripts(), wp_styles() );
+		$this->start_afresh();
+	}
+
+	private function start_afresh() {
 		$GLOBALS['wp_scripts'] = new WP_Scripts();
 		$GLOBALS['wp_styles']  = new WP_Styles();
 	}
@@ -47,6 +51,8 @@ class ScopeTest extends DA_TestCase {
 		$GLOBALS['pagenow'] = $hook;
 		$GLOBALS['post']    = self::factory()->post->create_and_get( array( 'post_type' => $post_type ) );
 		set_current_screen( $screen );
+		// WordPress knows some scripts only when it starts on an admin screen.
+		$this->start_afresh();
 		if ( 'da_image' === $post_type ) {
 			cmb2_bootstrap();
 			// CMB2 asks for this once per PHP process, and an earlier test may have used that up.
