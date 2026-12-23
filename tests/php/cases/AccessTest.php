@@ -41,9 +41,9 @@ class AccessTest extends DA_TestCase {
 				$this->assertSame( 1, preg_match( '/^RESULT /m', $output ), "$handler gave no result: $output" );
 				preg_match_all( '/^RESULT (.*)$/m', $output, $lines );
 				foreach ( $lines[1] as $line ) {
-					list( $request, $worked ) = json_decode( $line, true );
+					list( $request, $worked )  = json_decode( $line, true );
 					$this->answers[ $request ] = $line;
-					$results[ $request ]      = $worked ? 'done' : 'refused';
+					$results[ $request ]       = $worked ? 'done' : 'refused';
 				}
 			}
 			$requests = array_values( array_diff( $requests, array_keys( $results ) ) );
