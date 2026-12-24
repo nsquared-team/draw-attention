@@ -18,13 +18,13 @@ A change merged on Tuesday after the night started holds the release until a new
 The load-bearing 1%: the deploy job starts only after the gate said yes in the same attempt of the same run.
 
 ## Definition of Done
-- [ ] A passing night allows a release. A failed, cancelled, skipped, running, old or missing one refuses it.
-- [ ] A changed plugin file since that night refuses it. A version bump and changelog do not.
-- [ ] An older version, a zip of another version and a missing changelog entry each refuse the deploy.
-- [ ] A test that did not pass on the zip refuses the deploy.
-- [ ] An override works only for Hsein, only with a written reason, and says so in the run.
-- [ ] The deploy uses the same file the tests used.
-- [ ] A refusal and a broken live version each send a message to the release Slack channel.
-- [ ] The new jobs that hold the Slack address run no code from the repository.
-- [ ] The suite passed 5 times in a row.
-- [ ] No plugin file changed.
+- [x] A passing night allows a release. A failed, cancelled, skipped, running, old or missing one refuses it.
+- [x] A changed plugin file since that night refuses it. A version bump and changelog do not.
+- [x] An older version, a zip of another version and a missing changelog entry each refuse the deploy.
+- [x] A test that did not pass on the zip refuses the deploy.
+- [x] An override works only for Hsein, only with a written reason, and says so in the run.
+- [x] The deploy uses the same file the tests used.
+- [x] A refusal and a broken live version each send a message to the release Slack channel.
+- [x] The new jobs that hold the Slack address run no code from the repository.
+- [x] The suite passed 5 times in a row.
+- [x] No plugin file changed.
