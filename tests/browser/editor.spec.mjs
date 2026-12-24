@@ -131,6 +131,43 @@ for (const [shape, { draw, stored }] of Object.entries(SHAPES)) {
   });
 }
 
+const CHANGES = {
+  // The handle in the middle moves it.
+  rectangle: {
+    from: [300, 250],
+    to: [500, 350],
+    stored: [400, 400, 400, 300, 600, 300, 600, 400],
+  },
+  // Each corner has a handle of its own.
+  polygon: {
+    from: [200, 200],
+    to: [150, 120],
+    stored: [150, 120, 200, 300, 400, 300, 400, 200],
+  },
+};
+for (const [shape, { from, to, stored }] of Object.entries(CHANGES)) {
+  test(`an owner changes a ${shape} that is there already`, async ({
+    page,
+    site,
+    openAsAdmin,
+  }) => {
+    const image = await site.image(
+      oneArea({ shape, coordinates: "200,200,200,300,400,300,400,200" }),
+    );
+    await openAsAdmin(image.edit);
+    const row = await openArea(page, 0);
+    const at = await onPicture(row);
+    await page.mouse.click(...at(300, 250));
+    await expect(row.locator(".leaflet-draw-edit-edit")).toHaveClass(
+      /leaflet-draw-toolbar-button-enabled/,
+    );
+    await drag(page, at(...from), at(...to));
+    await row.getByRole("link", { name: "Save" }).click();
+    await save(page);
+    expectNear((await site.meta(image.id))._da_hotspots[0].coordinates, stored);
+  });
+}
+
 test("an owner moves a hotspot, then deletes its shape", async ({
   page,
   site,

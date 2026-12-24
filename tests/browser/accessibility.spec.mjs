@@ -65,7 +65,11 @@ test("a screen reader hears what the picture is and what it is for", async ({
     await drawing.evaluate((svg) => svg.firstChild instanceof SVGDescElement),
     "the description is the drawing's own",
   ).toBe(true);
-  await expect(drawing.getByRole("listitem")).toHaveCount(4);
+  // Each hotspot is something with a name, whatever kind of thing it is.
+  for (const title of ["Kitchen", "Garden", "Fountain", "Tickets"]) {
+    await expect(hotspot(page, title)).toHaveAccessibleName(title);
+    await expect(hotspot(page, title)).toHaveAttribute("role", /./);
+  }
 });
 
 test("the scan finds no fault, with a hotspot closed or open", async ({

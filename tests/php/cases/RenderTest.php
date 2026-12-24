@@ -148,6 +148,10 @@ class RenderTest extends DA_TestCase {
 	}
 
 	public function test_the_picture_carries_its_size_and_alt_text() {
+		// WordPress keeps smaller copies of a picture this big, and hotspots fit only the full one.
+		da_test_image( array( 'picture' => array( 1600, 1200 ) ) );
+		$this->assertSame( '1600', $this->attribute( $this->page(), '//img', 'width' ), 'The page shows a smaller copy.' );
+
 		$id   = da_test_image( array( 'picture' => array( 640, 480 ) ) );
 		$page = $this->page();
 		$this->assertSame( '640', $this->attribute( $page, '//img', 'width' ) );

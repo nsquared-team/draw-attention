@@ -6,6 +6,7 @@
 #  - since that night only the version number and the changelog changed.
 # With a release, before it goes to WordPress.org, also:
 #  - it is the newest release, so an old version can never replace a newer one;
+#  - every file in the zip is the one in the release's commit;
 #  - the zip holds that version, and a changelog entry for it when a change has one.
 #
 # Usage: tests/ci/release-gate.sh <commit or tag>                       before the version bump
@@ -63,5 +64,8 @@ if [ -n "$ZIP" ]; then
         refuse "the changelog has no entry for $TARGET, and pull request $number belongs in it."
     done
   fi
+  while read -r file; do
+    git show "$TARGET:$file" 2>/dev/null | cmp -s - "$ZIP/$file" || refuse "$file in the zip is not the one in $TARGET."
+  done < <(cd "$ZIP" && find . -type f | sed 's|^\./||')
 fi
 echo "OK: $TARGET may be released. The nightly that covers it: $URL"

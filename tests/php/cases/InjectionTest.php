@@ -47,6 +47,12 @@ class InjectionTest extends DA_TestCase {
 		$id    = da_test_image();
 		$blank = $this->edit_form( $id );
 
+		// The form saves for this editor, so what follows tests what was stored.
+		$marked                             = $blank;
+		$marked['_da_hotspots'][0]['title'] = 'Saved by the editor';
+		$this->save_form( $id, $marked );
+		$this->assertStringContainsString( 'Saved by the editor', $this->quietly_shown() );
+
 		$names = array_merge( array( 'post_title' ), array_filter( array_keys( $blank ), array( $this, 'is_setting' ) ) );
 		foreach ( $names as $name ) {
 			$this->save_form( $id, array( $name => $value ) + $blank );
@@ -70,6 +76,7 @@ class InjectionTest extends DA_TestCase {
 		$level = error_reporting( 0 );
 		$html  = do_shortcode( '[drawattention]' );
 		error_reporting( $level );
+		$this->assertStringContainsString( 'hotspots-image-container', $html, 'The page shows no image.' );
 		return $html;
 	}
 

@@ -59,7 +59,7 @@ ready() {
   night completed 4 schedule success
   echo '[{"tag_name":"1.0.1","draft":false},{"tag_name":"1.0.0","draft":false},{"tag_name":"2.0.0","draft":true}]' >"$WORK/releases"
   echo '{"labels":[{"name":"bugfix"}]}' >"$WORK/pull"
-  mkdir -p "$WORK/zip"
+  rm -rf "$WORK/zip" && mkdir "$WORK/zip"
   cp "$REPO/draw-attention.php" "$REPO/readme.txt" "$WORK/zip/"
 }
 gate() { (cd "$REPO" && PATH="$WORK/bin:$PATH" ANSWERS="$WORK" bash "$CI/release-gate.sh" "$@"); }
@@ -130,7 +130,15 @@ ready
 sed -i.bak 's/^Stable tag.*/Stable tag: 1.0.0/' "$WORK/zip/readme.txt"
 expect "a readme that names another stable version refuses" "does not name version 1.0.1 as stable" gate 1.0.1 "$WORK/zip"
 ready
-sed -i.bak 's/^= 1.0.1.*/= 1.0.0 - 2026-01-01 =/' "$WORK/zip/readme.txt"
+echo "// slipped in" >>"$WORK/zip/draw-attention.php"
+expect "a zip with a file changed after the release was made refuses" "draw-attention.php in the zip is not the one in 1.0.1" gate 1.0.1 "$WORK/zip"
+ready
+echo "<?php" >"$WORK/zip/extra.php"
+expect "a zip with an extra file refuses" "extra.php in the zip is not the one in 1.0.1" gate 1.0.1 "$WORK/zip"
+# The last cases need a release whose own readme lacks the entry.
+sed -i.bak 's/^= 1.0.1.*/= 1.0.0 - 2026-01-01 =/' "$REPO/readme.txt" && find "$REPO" -name '*.bak' -delete
+commit "Forget the changelog" && g tag -f 1.0.1 >/dev/null
+ready
 expect "a changelog without the version refuses" "pull request 7 belongs in it" gate 1.0.1 "$WORK/zip"
 echo '{"labels":[{"name":"no-changelog"}]}' >"$WORK/pull"
 expect "unless every change was labeled no-changelog" pass gate 1.0.1 "$WORK/zip"
@@ -140,7 +148,7 @@ expect "Hsein can release anyway with a reason" pass override hsein-bitar hsein-
 expect "without a reason nobody can" "needs a reason" override hsein-bitar hsein-bitar "  n/a "
 expect "someone else cannot" "Only hsein-bitar" override someone someone "It is urgent, trust me"
 expect "nor by running it again" "Only hsein-bitar" override hsein-bitar someone "It is urgent, trust me"
-expect "nor can the schedule" "Only hsein-bitar" override "github-actions[bot]" "github-actions[bot]" "It is urgent, trust me"
+expect "nor can a bot" "Only hsein-bitar" override "github-actions[bot]" "github-actions[bot]" "It is urgent, trust me"
 
 # The gate is worth nothing if the workflows can go around it.
 wired() {

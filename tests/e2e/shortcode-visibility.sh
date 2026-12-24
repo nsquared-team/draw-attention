@@ -90,14 +90,14 @@ type_password() {
 }
 # Since 6.8 the form itself carries the page it is on and says that a password was wrong.
 # Before that WordPress knows the page only from the referrer.
-FORM_KNOWS_PAGE=$(cli eval 'echo version_compare( get_bloginfo( "version" ), "6.8", ">=" ) ? "yes" : "";' | grep -x yes || true)
+FORM_KNOWS_PAGE=$(cli eval 'echo version_compare( get_bloginfo( "version" ), "6.8", ">=" ) ? "yes" : "no";' | grep -xE 'yes|no') || fail "WordPress does not tell its version"
 # WordPress tells a wrong password by the referrer, so send the one a browser on that page sends.
 REJECTED=$(type_password wrong -e "$PAGE_URL")
 grep -qxF "landed on $PAGE_URL" <<<"$REJECTED" || fail "a wrong password did not bring the visitor back to the page"
-[ -z "$FORM_KNOWS_PAGE" ] || grep -q "Invalid password" <<<"$REJECTED" || fail "a wrong password does not tell the visitor it was wrong"
+[ "$FORM_KNOWS_PAGE" = no ] || grep -q "Invalid password" <<<"$REJECTED" || fail "a wrong password does not tell the visitor it was wrong"
 
 echo "--- and the right password brings them back with the image, also when the browser sends no referrer ---"
-if [ -n "$FORM_KNOWS_PAGE" ]; then
+if [ "$FORM_KNOWS_PAGE" = yes ]; then
   UNLOCKED=$(type_password secret)
 else
   UNLOCKED=$(type_password secret -e "$PAGE_URL")
@@ -108,7 +108,7 @@ grep -q "$MARKER" <<<"$UNLOCKED" || fail "the right password did not show the im
 echo "--- and where no single page is being viewed, the form leads to the image's own page ---"
 # WP-CLI views no page, as an archive or a search page views no single one.
 NO_PAGE=$(cli eval "echo do_shortcode( '[drawattention]' );")
-[ -z "$FORM_KNOWS_PAGE" ] || grep -q 'name="redirect_to" value="[^"]*da_image' <<<"$NO_PAGE" || fail "the password form shown where no single page is viewed does not lead to the image's own page"
+[ "$FORM_KNOWS_PAGE" = no ] || grep -q 'name="redirect_to" value="[^"]*da_image' <<<"$NO_PAGE" || fail "the password form shown where no single page is viewed does not lead to the image's own page"
 
 echo "--- an unpublished image the site already showed keeps showing after the update ---"
 set_image --post_status=draft --post_password=""

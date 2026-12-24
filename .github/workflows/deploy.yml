@@ -1,10 +1,6 @@
-# this is part 2 of the official release process, is triggered after publishing a release
-# find part 1 inside release.yml workflow, or alternatively create a manual release
-
-# This workflow runs whenever a GitHub release is published
-# It checks out the latest release branch commit
-# It builds the plugin as suitable
-# and deploys it to WP.org, under the tag of the triggering release
+# Part 2 of the release. Part 1, release.yml, starts it for the release it just made, and it
+# can be started by hand. It takes that release's zip, tests it, asks the release gate,
+# deploys the same file to WordPress.org and then tests what WordPress.org offers.
 
 name: DA deploy to WordPress.org
 
@@ -241,7 +237,8 @@ jobs:
         run: |
           case "$DEPLOYED" in
             success) said="was deployed, but the check of the live version did not pass. Look at what WordPress.org offers." ;;
-            skipped) said="was not deployed. Customers keep the version they have." ;;
+            skipped) [ "$GITHUB_RUN_ATTEMPT" = 1 ] || again=" An earlier try of this run may have, so check WordPress.org."
+              said="was not deployed. Customers keep the version they have.${again:-}" ;;
             *) said="failed while it was deployed. Check which version WordPress.org offers." ;;
           esac
           jq -n --arg tag "$TAG" --arg said "$said" --arg url "$RUN_URL" \

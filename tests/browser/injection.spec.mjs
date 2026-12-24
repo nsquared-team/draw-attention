@@ -42,6 +42,14 @@ test("hostile titles and links stay text", async ({ page, site }) => {
     coordinates: `${i * 80},10,${i * 80 + 60},10,${i * 80 + 60},90,${i * 80},90`,
     action: "",
   }));
+  // A link shows its title in a tooltip of its own.
+  spots.push({
+    title: hostile["encoded tag"],
+    shape: "circle",
+    coordinates: "150,400,80",
+    action: "url",
+    "action-url-url": "#nowhere",
+  });
   spots.push({
     title: "Link",
     shape: "circle",
