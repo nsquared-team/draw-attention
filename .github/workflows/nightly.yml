@@ -16,8 +16,9 @@ on:
       - .github/workflows/test-zip.yml
 
 concurrency:
-  group: da-nightly-${{ github.head_ref || github.ref_name }}
-  cancel-in-progress: true
+  # A night always runs to its end: a cancelled one counts as failed and holds the release.
+  group: da-nightly-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -61,7 +62,7 @@ jobs:
       wordpress: ${{ matrix.wordpress }}
       php: ${{ matrix.php }}
 
-  # Not out yet, or too new for hosts to offer. A failure alerts, and blocks nothing.
+  # Not out yet, or so new that few sites run it. A failure alerts, and blocks nothing.
   coming:
     name: ${{ matrix.name }}
     needs: build

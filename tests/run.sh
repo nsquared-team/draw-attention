@@ -77,7 +77,8 @@ if wants browser; then
   if [ -n "${BESIDE:-}" ]; then
     wp-env run cli wp plugin install "$BESIDE" --activate
   fi
-  # The pictures are of the edit screen in current WordPress, with no other plugin.
+  # Themes, buttons and other plugins change the look, so the pictures are compared only on
+  # current WordPress with our plugin alone.
   if [ -n "${BESIDE:-}" ] || [[ "${WP_ENV_CORE:-latest}" != *latest* ]] || [[ "${WP_ENV_CORE:-}" == *nightly* ]]; then
     BROWSER_ARGS="${BROWSER_ARGS:-} --grep-invert=screens.spec"
   fi

@@ -67,6 +67,8 @@ expect "a failed night names the failed job" pass message "Oldest PHP / PHP: fai
   "Oldest PHP / PHP=failure" "Newest PHP / PHP=success" "Nightly passed=failure"
 expect "a failed night says the release waits" pass message "release waits" "Releases go on" \
   "Oldest PHP / PHP=cancelled" "Nightly passed=failure"
+expect "a night with no other failed job still names one" pass message "Nightly passed: did not pass" "success" \
+  "Oldest PHP / PHP=success" "Nightly passed=cancelled"
 expect "a break on a coming version says releases go on" pass message "Releases go on" "release waits" \
   "Coming PHP / PHP=failure" "Nightly passed=success"
 

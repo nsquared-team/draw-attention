@@ -106,6 +106,9 @@ add_action(
 			'messages' => function () {
 				return DA_Test_Messages::take();
 			},
+			'beside'   => function ( $request ) {
+				return do_shortcode( $request['content'] ) !== $request['content'];
+			},
 			'reset'    => function () {
 				$posts = get_posts(
 					array(

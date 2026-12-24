@@ -32,8 +32,10 @@ jobs:
               def bad: . != "success" and . != "skipped";
               (map(select(.name == "Nightly passed" and .conclusion == "success")) | length > 0) as $passed
               | map(select(.name != "Nightly passed" and (.conclusion | bad)) | "• \(.name): \(.conclusion)") as $failed
+              # That job alone fails when GitHub lost it, and then it is the one to name.
+              | (if $passed or ($failed | length > 0) then $failed else ["• Nightly passed: did not pass"] end) as $failed
               | (if $passed
-                 then ":large_yellow_circle: Draw Attention will break on a WordPress or PHP version that is coming. Releases go on."
+                 then ":large_yellow_circle: Draw Attention tests failed on the newest PHP or the next WordPress. Releases go on."
                  else ":red_circle: The Draw Attention nightly failed. Tuesday'"'"'s release waits until a night passes."
                  end) as $title
               | {text: ([$title] + $failed + ["<\($url)|See the run>"] | join("\n"))}' > message.json
