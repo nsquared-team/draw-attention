@@ -5,7 +5,7 @@ Scope: one responsibility, each CI credential reaches only the steps that use it
 Risk: CI only, the plugin zip doesn't change. Undo is a revert. The load-bearing 1%: the release pushes, which only the next release run exercises; a mistake there fails the release at the push to `master`, before the tag and release are created.
 
 ## Definition of Done
-- [ ] Every job that checks out the repo and then runs third-party code either has a read-only token and no deploy key left on disk, or sets `persist-credentials: false`.
-- [ ] No secret is set in workflow-level or job-level `env:` of a job that runs third-party code; each one is set on the steps that read it.
-- [ ] actionlint reports no finding on the changed workflows that the base branch does not already have.
-- [ ] Plugin Check passes on this PR and still posts its comment.
+- [x] Every job that checks out the repo and then runs third-party code either has a read-only token and no deploy key left on disk, or sets `persist-credentials: false`.
+- [x] No secret is set in workflow-level or job-level `env:` of a job that runs third-party code; each one is set on the steps that read it.
+- [x] actionlint reports no finding on the changed workflows that the base branch does not already have.
+- [x] Plugin Check passes on this PR and still posts its comment.
