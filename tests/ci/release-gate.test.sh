@@ -160,6 +160,8 @@ wired() {
     abort "the deploy does not wait for the gate" unless deploy["deploy"]["needs"] == "gate" && deploy["deploy"]["if"] == "!cancelled() && needs.gate.result == \x27success\x27 && needs.gate.outputs.attempt == github.run_attempt"
     [release["gate"], deploy["gate"]].each { |job| abort "a gate may fail and go on" if job["continue-on-error"] || job["steps"].any? { |step| step["continue-on-error"] } }
     [release["refused"], deploy["alert"]].each { |job| abort "a job with the Slack address uses an action" if job["steps"].any? { |step| step.key?("uses") } }
+    checkouts = [release, deploy].flat_map(&:values).flat_map { |job| job["steps"] || [] }.select { |step| step["uses"].to_s.start_with?("actions/checkout@") }
+    abort "a checkout leaves its token on disk for the actions after it" unless checkouts.all? { |step| step.dig("with", "persist-credentials") == false }
     holders = deploy.select { |_, job| job.to_s.include?("SVN_PASSWORD") }.keys
     abort "WordPress.org password in #{holders}" unless holders == %w[deploy]'
 }

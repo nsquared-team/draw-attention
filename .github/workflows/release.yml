@@ -88,7 +88,7 @@ jobs:
         with:
           ssh-key: ${{ secrets.OTTO_ACTIONS_SSH_KEY }}
           ref: master
-          # The npm installs below must not see the deploy key; only the two push steps get it.
+          # The npm ci runs below must not see the deploy key; only the two push steps get it.
           persist-credentials: false
 
       - name: "Check defined version type"
