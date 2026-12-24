@@ -14,12 +14,12 @@ Risk: a flaky browser test blocks pull requests. Reverting the merge commit remo
 The load-bearing 1%: a hotspot's place is checked against the picture, not only that it exists.
 
 ## Definition of Done
-- [ ] Mouse, touch, Enter and Space each open a hotspot once and close it once.
-- [ ] Hotspots lie on the picture in every listed container.
-- [ ] The keyboard alone reaches and names every hotspot and opens its text, and the scan finds no fault on the visitor's image.
-- [ ] No hostile text or typed image runs a script in the browser.
-- [ ] An owner can draw, move, delete, sort and save hotspots, and change the picture.
-- [ ] Screenshots cover the visitor's page and the edit screen, on a desktop and a phone width.
-- [ ] Each past bug this part covers fails with a clear name on its old code and passes on current code.
-- [ ] The suite passed 5 times in a row.
-- [ ] The plugin zip holds none of the new files, and no plugin file changed.
+- [x] Mouse, touch, Enter and Space each open a hotspot once and close it once.
+- [x] Hotspots lie on the picture in every listed container.
+- [x] The keyboard alone reaches and names every hotspot and opens its text, and the scan finds no fault on the visitor's image.
+- [x] No hostile text or typed image runs a script in the browser.
+- [x] An owner can draw, move, delete, sort and save hotspots, and change the picture.
+- [x] Screenshots cover the visitor's page and the edit screen, on a desktop and a phone width.
+- [x] Each past bug this part covers fails with a clear name on its old code and passes on current code.
+- [x] The suite passed 5 times in a row.
+- [x] The plugin zip holds none of the new files, and no plugin file changed.
