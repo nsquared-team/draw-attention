@@ -56,6 +56,8 @@ jobs:
 
       - run: bash tests/ci/ci-scripts.test.sh
 
+      - run: bash tests/ci/release-gate.test.sh
+
       - run: bash tests/ci/check-workflows.sh
 
   # The one check for the branch rules to require, so adding a job needs no settings change.
