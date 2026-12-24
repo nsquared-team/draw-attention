@@ -15,10 +15,88 @@ on:
         description: "Example '1.2.8' - if this tag does not exist on GitHub this release will fail without affecting WP.org repository"
         required: false
         default: ""
+      reason:
+        description: "Only to release past a refusal, and only for Hsein: why"
+        required: false
+        default: ""
+
+# One deploy at a time, so an old version cannot land after a newer one.
+concurrency:
+  group: da-deploy
 
 jobs:
+  # The one file the tests, the gate and the deploy below all use.
+  zip:
+    name: "Fetch the release zip"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag_name }}
+        run: |
+          [[ "$TAG" =~ ^[0-9]+(\.[0-9]+)+$ ]] || { echo "::error::'$TAG' is not a version."; exit 1; }
+          gh release download "$TAG" --pattern "draw-attention-$TAG-prerelease.zip" --output draw-attention.zip
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release
+          path: draw-attention.zip
+          if-no-files-found: error
+
+  test:
+    name: Test
+    needs: zip
+    permissions:
+      contents: read
+    uses: ./.github/workflows/test-zip.yml
+    with:
+      artifact: release
+      label: release
+
+  gate:
+    name: "May this be deployed?"
+    needs: [zip, test]
+    # Also after a failed test, to say so and to hear an override.
+    if: "!cancelled()"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: master
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release
+
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag_name }}
+          NEEDS: ${{ toJSON(needs) }}
+          ACTOR: ${{ github.actor }}
+          TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+          REASON: ${{ inputs.reason }}
+        run: |
+          unzip -q draw-attention.zip -d unpacked
+          { bash tests/ci/all-passed.sh "$NEEDS" && bash tests/ci/release-gate.sh "$TAG" unpacked/draw-attention; } ||
+            bash tests/ci/release-override.sh
+
   deploy:
     name: "Deploy to WordPress.org"
+    needs: gate
+    # Without a condition of its own GitHub would skip this job after an overridden test.
+    if: "!cancelled() && needs.gate.result == 'success'"
     timeout-minutes: 5
     runs-on: ubuntu-latest
     steps:
@@ -37,45 +115,16 @@ jobs:
         run: |
           echo "$GITHUB_CONTEXT"
           
-      - name: "Set Tag Name for release"
-        id: set_tag_name
-        run: |
-          if [ -z "${{ github.event.inputs.tag_name }}" ]; then
-            echo "tag_name=${{ github.event.release.tag_name }}" >> $GITHUB_OUTPUT
-          else
-            echo "tag_name=${{ github.event.inputs.tag_name }}" >> $GITHUB_OUTPUT
-          fi
-
-      # step to validate github output tag_name not empty
-      - name: "Validate Tag Name"
-        id: validate_tag_name
-        run: |
-          if [ -z "${{ steps.set_tag_name.outputs.tag_name }}" ]; then
-            echo "Error: tag_name is empty!"
-            exit 1
-          fi
-          
-      - name: release-downloader
-        uses: robinraju/release-downloader@v1.7
+      - name: "Get the zip the tests ran on"
         id: release_download
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          tag: ${{ steps.set_tag_name.outputs.tag_name }}
-          out-file-path: .
-          fileName: ${{ github.event.repository.name }}-${{ steps.set_tag_name.outputs.tag_name }}-prerelease.zip
-
-      # step to confirm the file was downloaded, otherwise exit
-      - name: "Confirm Release Downloaded"
-        id: confirm_release_downloaded
-        run: |
-          if [ ! -f ${{ github.event.repository.name }}-${{ steps.set_tag_name.outputs.tag_name }}-prerelease.zip ]; then
-            echo "Error: Release not downloaded! Confirm that a GitHub release with tag ${{ steps.set_tag_name.outputs.tag_name }} exists and has the prerelease ZIP attached"
-            exit 1
-          fi
+          name: release
 
       - name: "Unzip the downloaded release ZIP"
         id: release_unzip
         run: |
-          unzip ${{ github.event.repository.name }}-${{ steps.set_tag_name.outputs.tag_name }}-prerelease.zip -d release
+          unzip draw-attention.zip -d release
 
       - name: "Check downloaded files"
         run: |
@@ -98,21 +147,21 @@ jobs:
           ASSETS_DIR: assets/repo/
           BUILD_DIR: release/draw-attention
           SLUG: draw-attention
-          VERSION: ${{ steps.set_tag_name.outputs.tag_name }}
+          VERSION: ${{ inputs.tag_name }}
 
       - name: "Send Deploymnt Notification to Slack"
         if: steps.deploy.outcome == 'success'
         uses: slackapi/slack-github-action@v1.23.0
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
-          JSON: "{\"text\":\"\\n:large_green_circle: Draw Attention ${{ steps.set_tag_name.outputs.tag_name }}\\nSuccessfully deployed to <https://wordpress.org/plugins/draw-attention|WordPress.org>\\n\",\"blocks\":[{\"type\":\"divider\"},{\"type\":\"header\",\"text\":{\"type\":\"plain_text\",\"text\":\"\\n:large_green_circle: Draw Attention ${{ steps.set_tag_name.outputs.tag_name }}\\n\"}},{\"type\":\"section\",\"text\":{\"type\":\"mrkdwn\",\"text\":\"Successfully deployed to <https://wordpress.org/plugins/draw-attention|WordPress.org>\\n\"}}]}"
+          JSON: "{\"text\":\"\\n:large_green_circle: Draw Attention ${{ inputs.tag_name }}\\nSuccessfully deployed to <https://wordpress.org/plugins/draw-attention|WordPress.org>\\n\",\"blocks\":[{\"type\":\"divider\"},{\"type\":\"header\",\"text\":{\"type\":\"plain_text\",\"text\":\"\\n:large_green_circle: Draw Attention ${{ inputs.tag_name }}\\n\"}},{\"type\":\"section\",\"text\":{\"type\":\"mrkdwn\",\"text\":\"Successfully deployed to <https://wordpress.org/plugins/draw-attention|WordPress.org>\\n\"}}]}"
         with:
           payload: ${{ env.JSON }}
 
       - name: "Get release ID"
         id: release-data
         run: |
-          response=$(curl -s https://api.github.com/graphql -X POST -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" -d '{ "query": "query { repository(owner: \"nsquared-team\", name: \"draw-attention\") { release(tagName: \"${{ steps.set_tag_name.outputs.tag_name }}\") { databaseId createdAt } } }" }')
+          response=$(curl -s https://api.github.com/graphql -X POST -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" -d '{ "query": "query { repository(owner: \"nsquared-team\", name: \"draw-attention\") { release(tagName: \"${{ inputs.tag_name }}\") { databaseId createdAt } } }" }')
           databaseId=$(echo "$response" | jq -r '.data.repository.release.databaseId')
           if [[ -z "$databaseId" ]]; then
             echo "Error: databaseId is empty"
@@ -132,11 +181,66 @@ jobs:
               https://api.github.com/repos/$GITHUB_REPOSITORY/releases/${{ steps.release-data.outputs.release-id }} \
               -d '{"make_latest":true}'
 
-      - name: "Send WP Deployment Failure Warning to Slack"
-        if: steps.deploy.outcome != 'success'
-        uses: slackapi/slack-github-action@v1.23.0
-        env:
-          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
-          JSON: "{\"text\":\"\\n:red_circle: Draw Attention ${{ steps.set_tag_name.outputs.tag_name }}\\nFailed to deploy.\\n\\nKindly check if the official version is affected and attempt a fix / another release. <https://wordpress.org/plugins/draw-attention|WordPress.org>\\n\",\"blocks\":[{\"type\":\"divider\"},{\"type\":\"header\",\"text\":{\"type\":\"plain_text\",\"text\":\"\\n:red_circle: Draw Attention ${{ steps.set_tag_name.outputs.tag_name }}\\n\"}},{\"type\":\"section\",\"text\":{\"type\":\"mrkdwn\",\"text\":\"Failed to deploy.\\n\\nKindly check if the official version is affected and attempt a fix / another release. <https://wordpress.org/plugins/draw-attention|WordPress.org>\\n\"}}]}"
+  live:
+    name: "Fetch the live version"
+    needs: [zip, deploy]
+    if: "!cancelled() && needs.deploy.result == 'success'"
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          payload: ${{ env.JSON }}
+          persist-credentials: false
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release
+          path: tested
+
+      - env:
+          TAG: ${{ inputs.tag_name }}
+        run: bash tests/ci/fetch-live.sh "$TAG" tested/draw-attention.zip live/draw-attention.zip
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: live
+          path: live/draw-attention.zip
+          if-no-files-found: error
+
+  live-test:
+    name: Live
+    needs: live
+    if: "!cancelled() && needs.live.result == 'success'"
+    permissions:
+      contents: read
+    uses: ./.github/workflows/test-zip.yml
+    with:
+      artifact: live
+      label: live
+      suites: '[{ "name": "Chromium", "suite": "browser", "browser": "chromium" }]'
+
+  # Holds the Slack address, so it runs no code from the repository.
+  alert:
+    name: "Tell Slack"
+    needs: [zip, test, gate, deploy, live, live-test]
+    if: always() && needs.live-test.result != 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          TAG: ${{ inputs.tag_name }}
+          DEPLOYED: ${{ needs.deploy.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          case "$DEPLOYED" in
+            success) said="is on WordPress.org, and its check there failed. Customers may get a broken version." ;;
+            skipped) said="was not deployed. Customers keep the version they have." ;;
+            *) said="failed while it was deployed. Check which version WordPress.org offers." ;;
+          esac
+          jq -n --arg tag "$TAG" --arg said "$said" --arg url "$RUN_URL" \
+            '{text: ":red_circle: Draw Attention \($tag) \($said)\n<\($url)|See the run>"}' > message.json
+          curl --fail --silent --show-error -X POST -H 'Content-Type: application/json' --data @message.json "$SLACK_WEBHOOK_URL"

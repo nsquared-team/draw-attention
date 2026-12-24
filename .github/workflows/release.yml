@@ -26,10 +26,54 @@ on:
           description: "Deploy to WordPress.org (true or false)"
           required: false
           default: "false"
+      reason:
+        description: "Only to release past a refusal, and only for Hsein: why"
+        required: false
+        default: ""
 
 jobs:
+  # Asked before the version changes, so a refusal leaves nothing to clean up.
+  gate:
+    name: "May this be released?"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: master
+          fetch-depth: 0
+          persist-credentials: false
+
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ACTOR: ${{ github.actor }}
+          TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+          REASON: ${{ inputs.reason }}
+        run: bash tests/ci/release-gate.sh HEAD || bash tests/ci/release-override.sh
+
+  # Holds the Slack address, so it runs no code from the repository.
+  refused:
+    name: "Tell Slack"
+    needs: gate
+    if: failure()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          jq -n --arg url "$RUN_URL" '{text: ":red_circle: Draw Attention was not released.\n<\($url)|See why>"}' > message.json
+          curl --fail --silent --show-error -X POST -H 'Content-Type: application/json' --data @message.json "$SLACK_WEBHOOK_URL"
+
   github-release:
     name: "Create a GitHub Release"
+    needs: gate
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
