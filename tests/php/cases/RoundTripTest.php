@@ -62,9 +62,9 @@ class RoundTripTest extends DA_TestCase {
 	 * Only one save: a second one loses it today. The fix moves it to the shared values.
 	 */
 	public function test_a_backslash_stays_as_typed() {
-		$id     = da_test_image();
-		$value  = '<p>Look in C:\\Temp</p>';
-		$fields = $this->edit_form( $id );
+		$id                                       = da_test_image();
+		$value                                    = '<p>Look in C:\\Temp</p>';
+		$fields                                   = $this->edit_form( $id );
 		$fields['_da_hotspots'][0]['description'] = $value;
 		$fields['_da_map_more_info']              = $value;
 		$this->save_form( $id, $fields );
