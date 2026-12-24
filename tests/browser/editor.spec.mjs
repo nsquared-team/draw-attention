@@ -15,6 +15,8 @@ const openArea = async (page, index) => {
 const save = async (page) => {
   await page.locator("#publish").click();
   await expect(page.locator("#message.updated")).toBeVisible();
+  // The message shows before the scripts below it have run, and a click then does nothing.
+  await page.waitForLoadState();
 };
 
 /** Where a point of the 800 by 600 picture is on the screen now. */
