@@ -1,6 +1,6 @@
 ## Goal
 Customers only ever get a version whose exact zip passed every test, on a night that passed too.
-Focus of this PR: customers only get tested versions — a gate in the two release workflows and a check of the live version, nothing else.
+Focus of this PR: customers only get tested versions — a release gate and a check of the live version only, nothing else.
 
 Scope: what may be released, and what happens right after.
 - In: before the version bump, the last night on master must have passed, within 24 hours.
