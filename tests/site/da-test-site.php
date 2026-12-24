@@ -133,7 +133,15 @@ add_action(
 			'page'     => function ( $request ) {
 				// Typed by the administrator, whose HTML WordPress keeps, or by a contributor.
 				$author = $request['by'] ? get_user_by( 'login', $request['by'] ) : get_user_by( 'login', 'admin' );
-				wp_set_current_user( $author ? $author->ID : wp_insert_user( array( 'user_login' => $request['by'], 'user_pass' => wp_generate_password(), 'role' => $request['by'] ) ) );
+				wp_set_current_user(
+					$author ? $author->ID : wp_insert_user(
+						array(
+							'user_login' => $request['by'],
+							'user_pass'  => wp_generate_password(),
+							'role'       => $request['by'],
+						)
+					)
+				);
 				kses_init();
 				$id = wp_insert_post(
 					wp_slash(
