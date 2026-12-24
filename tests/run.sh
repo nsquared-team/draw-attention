@@ -76,6 +76,8 @@ fi
 if wants browser; then
   if [ -n "${BESIDE:-}" ]; then
     wp-env run cli wp plugin install "$BESIDE" --activate
+    # Some plugins send the first visit to wp-admin to their welcome page.
+    curl -fsSL --cookie "" -o /dev/null "$SITE_URL/?da_login=admin&to=/wp-admin/"
   fi
   # Themes, buttons and other plugins change the look, so the pictures are compared only on
   # current WordPress with our plugin alone.
