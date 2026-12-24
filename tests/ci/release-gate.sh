@@ -29,17 +29,21 @@ RESULT=$(gh api --paginate "repos/{owner}/{repo}/actions/runs/$(jq -r .id <<<"$N
 
 TESTED=$(jq -r .head_sha <<<"$NIGHT")
 git merge-base --is-ancestor "$TESTED" "$TARGET" || refuse "$TARGET does not contain ${TESTED:0:7}, the commit the nightly tested."
-version_at() { git show "$1:package.json" | jq -r .version; }
-# A file without its version number, and the readme without its changelog.
+# A file without what the version bump rewrites, and the readme without its changelog.
+# The patterns are the ones of increment-version in Gruntfile.js.
 without_version() {
-  git show "$1:$2" | awk -v v="$(version_at "$1")" -v readme="$2" '
-    readme == "readme.txt" && /^== Changelog ==/ { exit }
-    { while ((i = index($0, v))) $0 = substr($0, 1, i - 1) "VERSION" substr($0, i + length(v)); print }'
+  case "$2" in
+    *.json) git show "$1:$2" | jq 'del(.version, .packages[""]?.version)' ;;
+    readme.txt) git show "$1:$2" | sed -E -e '/^== Changelog ==/,$d' -e 's/^(Stable tag:[[:space:]]*)[0-9.]+/\1X/' ;;
+    *) git show "$1:$2" | sed -E -e 's/((Version:|@version)[[:space:]]*)[0-9.]+$/\1X/' \
+      -e "s/(VERSION[[:space:]]*=[[:space:]]*['\"])[0-9.]+/\\1X/" -e "s/(@since.*)(NEXT|$NEW)/\\1X/" ;;
+  esac
 }
+NEW=$(git show "$TARGET:package.json" | jq -r .version)
 while read -r file; do
   case "$file" in
     CHANGELOG.md) ;;
-    package.json | package-lock.json | readme.txt | draw-attention.php | public/class-drawattention.php)
+    package.json | package-lock.json | readme.txt | *.php)
       [ "$(without_version "$TESTED" "$file")" = "$(without_version "$TARGET" "$file")" ] ||
         refuse "$file changed by more than its version since the nightly. Run the nightly again." ;;
     *) refuse "$file changed since the nightly. Run the nightly again." ;;

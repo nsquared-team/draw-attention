@@ -12,13 +12,14 @@ trap 'rm -rf "$WORK"' EXIT
 # WordPress.org builds the zip some minutes after the deploy.
 offered=""
 for _ in $(seq "${TRIES:-60}"); do
-  offered=$(curl -sf "$API" | jq -r .version || true)
+  curl -sf -o "$WORK/offer.json" "$API" || true
+  offered=$(jq -r .version "$WORK/offer.json" || true)
   [ "$offered" = "$VERSION" ] && break
   sleep "${PAUSE:-30}"
 done
 [ "$offered" = "$VERSION" ] || { echo "::error::WordPress.org offers version ${offered:-unknown}, not $VERSION."; exit 1; }
 mkdir -p "$(dirname "$LIVE")"
-curl -sf --retry 5 --retry-all-errors -o "$LIVE" "$(curl -sf "$API" | jq -r .download_link)"
+curl -sf --retry 5 --retry-all-errors -o "$LIVE" "$(jq -r .download_link "$WORK/offer.json")"
 unzip -q "$TESTED" -d "$WORK/tested"
 unzip -q "$LIVE" -d "$WORK/live"
 diff -rq "$WORK/tested" "$WORK/live" || { echo "::error::The live zip differs from the one that was tested."; exit 1; }

@@ -27,7 +27,7 @@ on:
           required: false
           default: "false"
       reason:
-        description: "Only to release past a refusal, and only for Hsein: why"
+        description: "Only to release past a refusal, and only for Hsein: why. The deploy asks again, so start it by hand with the reason too"
         required: false
         default: ""
 
@@ -59,7 +59,7 @@ jobs:
   refused:
     name: "Tell Slack"
     needs: gate
-    if: failure()
+    if: always() && needs.gate.result != 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
@@ -68,7 +68,7 @@ jobs:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          jq -n --arg url "$RUN_URL" '{text: ":red_circle: Draw Attention was not released.\n<\($url)|See why>"}' > message.json
+          jq -n --arg url "$RUN_URL" '{text: ":red_circle: Draw Attention was not released. The gate stopped it before it looked for changes.\n<\($url)|See why>"}' > message.json
           curl --fail --silent --show-error -X POST -H 'Content-Type: application/json' --data @message.json "$SLACK_WEBHOOK_URL"
 
   github-release:

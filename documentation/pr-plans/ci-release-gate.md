@@ -15,7 +15,7 @@ Scope: what may be released, and what happens right after.
 
 Risk: a wrong refusal holds back a Tuesday release until the nightly runs again. Reverting the merge commit removes the gate.
 A change merged on Tuesday after the night started holds the release until a new night passes.
-The load-bearing 1%: the deploy job waits for the gate and for the tests, and no condition lets it start without them.
+The load-bearing 1%: the deploy job starts only after the gate said yes in the same attempt of the same run.
 
 ## Definition of Done
 - [ ] A passing night allows a release. A failed, cancelled, skipped, running, old or missing one refuses it.

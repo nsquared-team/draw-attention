@@ -16,19 +16,22 @@ g() { git -C "$REPO" -c user.name=t -c user.email=t@example.com "$@"; }
 commit() { g add -A && g commit -qm "$1"; }
 version() {
   echo "{\"version\": \"$1\"}" >"$REPO/package.json"
+  # The lock file may lag behind until npm writes the version into it.
+  echo "{\"version\": \"${3:-$1}\", \"packages\": {\"\": {\"version\": \"${3:-$1}\"}, \"a\": {\"version\": \"5.0.0\"}}}" >"$REPO/package-lock.json"
   printf 'Version:           %s\n' "$1" >"$REPO/draw-attention.php"
   printf "const VERSION = '%s';\n" "$1" >"$REPO/public/class-drawattention.php"
   printf 'Stable tag: %s\nAbout\n== Changelog ==\n%s\n' "$1" "$2" >"$REPO/readme.txt"
 }
 mkdir -p "$REPO/public"
 git init -q "$REPO"
-version 1.0.0 "= 1.0.0 - 2026-01-01 ="
+version 1.0.0 "= 1.0.0 - 2026-01-01 =" 0.9.0
 commit "Update to 1.0.0 [version-bump]" && g tag 1.0.0
-echo fixed >"$REPO/public/fix.php"
+echo "<?php // @since NEXT" >"$REPO/public/fix.php"
 commit "Fix a thing (#7)"
 NIGHT=$(g rev-parse HEAD)
 version 1.0.1 "= 1.0.1 - 2026-01-08 ="
 echo "## 1.0.1" >"$REPO/CHANGELOG.md"
+echo "<?php // @since 1.0.1" >"$REPO/public/fix.php"
 commit "Update to 1.0.1 [version-bump]" && g tag 1.0.1
 
 mkdir "$WORK/bin"
@@ -98,11 +101,18 @@ expect "no night at all refuses" "never run" gate HEAD
 
 ready
 echo later >"$REPO/public/fix.php" && commit "Change it again (#8)"
-expect "a plugin file changed after the night refuses" "public/fix.php changed since the nightly" gate HEAD
+expect "a plugin file changed after the night refuses" "public/fix.php changed by more than its version" gate HEAD
 g checkout -q 1.0.1
 sed -i.bak "s/^Version.*/&\nexit;/" "$REPO/draw-attention.php" && find "$REPO" -name '*.bak' -delete
 commit "Update to 1.0.1 [version-bump]"
 expect "code hidden in a version bump refuses" "draw-attention.php changed by more than its version" gate HEAD
+g checkout -q 1.0.1
+sed -i.bak "s/5.0.0/6.0.0/" "$REPO/package-lock.json" && find "$REPO" -name '*.bak' -delete
+commit "Update a package"
+expect "another package in the lock file refuses" "package-lock.json changed by more" gate HEAD
+g checkout -q 1.0.1
+echo x >"$REPO/public/new.js" && commit "Add a script"
+expect "a new file refuses" "public/new.js changed since the nightly" gate HEAD
 g checkout -q 1.0.1
 sed -i.bak "s/^About/Another text/" "$REPO/readme.txt" && find "$REPO" -name '*.bak' -delete
 commit "Edit the readme"
@@ -110,7 +120,7 @@ expect "a readme changed outside its changelog refuses" "readme.txt changed by m
 expect "a commit from before the night refuses" "does not contain" gate 1.0.0
 
 ready
-expect "an older release refuses" "does not contain" gate 1.0.0 "$WORK/zip"
+expect "a release from before the night refuses" "does not contain" gate 1.0.0 "$WORK/zip"
 echo '[{"tag_name":"1.0.10","draft":false},{"tag_name":"1.0.1","draft":false}]' >"$WORK/releases"
 expect "a release that is not the newest refuses" "not the newest release, which is 1.0.10" gate 1.0.1 "$WORK/zip"
 ready
@@ -139,7 +149,7 @@ wired() {
     deploy = YAML.load_file("../../.github/workflows/deploy.yml")["jobs"]
     abort "the release does not wait for the gate" unless release["github-release"]["needs"] == "gate" && !release["github-release"].key?("if")
     abort "the gate does not wait for the tests" unless deploy["gate"]["needs"] == %w[zip test]
-    abort "the deploy does not wait for the gate" unless deploy["deploy"]["needs"] == "gate" && deploy["deploy"]["if"] == "!cancelled() && needs.gate.result == \x27success\x27"
+    abort "the deploy does not wait for the gate" unless deploy["deploy"]["needs"] == "gate" && deploy["deploy"]["if"] == "!cancelled() && needs.gate.result == \x27success\x27 && needs.gate.outputs.attempt == github.run_attempt"
     [release["gate"], deploy["gate"]].each { |job| abort "a gate may fail and go on" if job["continue-on-error"] || job["steps"].any? { |step| step["continue-on-error"] } }
     [release["refused"], deploy["alert"]].each { |job| abort "a job with the Slack address uses an action" if job["steps"].any? { |step| step.key?("uses") } }
     holders = deploy.select { |_, job| job.to_s.include?("SVN_PASSWORD") }.keys

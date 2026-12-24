@@ -20,7 +20,7 @@ on:
         required: false
         default: ""
 
-# One deploy at a time, so an old version cannot land after a newer one.
+# One deploy at a time.
 concurrency:
   group: da-deploy
 
@@ -62,6 +62,8 @@ jobs:
     needs: [zip, test]
     # Also after a failed test, to say so and to hear an override.
     if: "!cancelled()"
+    outputs:
+      attempt: ${{ github.run_attempt }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -96,7 +98,8 @@ jobs:
     name: "Deploy to WordPress.org"
     needs: gate
     # Without a condition of its own GitHub would skip this job after an overridden test.
-    if: "!cancelled() && needs.gate.result == 'success'"
+    # An answer of the gate holds for one attempt: to try again, run all jobs again.
+    if: "!cancelled() && needs.gate.result == 'success' && needs.gate.outputs.attempt == github.run_attempt"
     timeout-minutes: 5
     runs-on: ubuntu-latest
     steps:
@@ -237,7 +240,7 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           case "$DEPLOYED" in
-            success) said="is on WordPress.org, and its check there failed. Customers may get a broken version." ;;
+            success) said="was deployed, but the check of the live version did not pass. Look at what WordPress.org offers." ;;
             skipped) said="was not deployed. Customers keep the version they have." ;;
             *) said="failed while it was deployed. Check which version WordPress.org offers." ;;
           esac
