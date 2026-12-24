@@ -370,6 +370,15 @@ test("a picture from the media library replaces the old one", async ({
   await expect(picture).toBeVisible();
 });
 
+/** The block, which newer versions of WordPress draw in a frame of its own. */
+const blockIn = async (page) => {
+  const ours = '[data-type="draw-attention/image"]';
+  const frame = 'iframe[name="editor-canvas"]';
+  await expect(page.locator(`${frame}, ${ours}`).first()).toBeVisible();
+  const framed = (await page.locator(frame).count()) > 0;
+  return (framed ? page.frameLocator(frame) : page).locator(ours);
+};
+
 test("the block shows the image in the editor and saves", async ({
   page,
   site,
@@ -378,12 +387,12 @@ test("the block shows the image in the editor and saves", async ({
   await site.image();
   const { id, url } = await site.page("<!-- wp:draw-attention/image /-->");
   await openAsAdmin(`/wp-admin/post.php?post=${id}&action=edit`);
-  const frame = page.frameLocator('iframe[name="editor-canvas"]');
-  const block = frame
-    .locator('[data-type="draw-attention/image"]')
-    .or(page.locator('[data-type="draw-attention/image"]'));
-  await expect(block.locator("img.hotspots-image")).toBeVisible();
-  await expect(block).not.toContainText(/unexpected|invalid/i);
+  const expectTheBlock = async () => {
+    const block = await blockIn(page);
+    await expect(block.locator("img.hotspots-image")).toBeVisible();
+    await expect(block).not.toContainText(/unexpected|invalid/i);
+  };
+  await expectTheBlock();
 
   await page.evaluate(() => {
     // WordPress greets a new user with a tour, which covers the buttons.
@@ -392,11 +401,12 @@ test("the block shows the image in the editor and saves", async ({
       .set("core/edit-post", "welcomeGuide", false);
     window.wp.data.dispatch("core/editor").editPost({ title: "Find us" });
   });
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByTestId("snackbar")).toContainText("Page updated");
+  await page.getByRole("button", { name: /^(Save|Update)$/ }).click();
+  await expect(page.locator(".components-snackbar")).toContainText(
+    "Page updated",
+  );
   await page.reload();
-  await expect(block.locator("img.hotspots-image")).toBeVisible();
-  await expect(block).not.toContainText(/unexpected|invalid/i);
+  await expectTheBlock();
   await page.goto(url);
   await hotspot(page, "Kitchen").click();
   await expect(moreInfo(page)).toContainText("bread");

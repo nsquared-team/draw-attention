@@ -33,7 +33,10 @@ export const test = base.extend({
       await use({
         image: (change = {}) => ask("image", change),
         page: (content = "[drawattention]", by = "") =>
-          ask("page", { content, by }),
+          ask("page", {
+            content: content + (process.env.BESIDE_CONTENT ?? ""),
+            by,
+          }),
         meta: (id) => ask("meta", { id }),
       });
       expect(

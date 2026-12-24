@@ -1,0 +1,40 @@
+# Tells the release channel in Slack which jobs of the nightly failed. It is a workflow of
+# its own so the one job that holds the Slack address runs no code from the repository or
+# from the plugins under test.
+name: Nightly alert
+
+on:
+  workflow_run:
+    workflows: [Nightly]
+    types: [completed]
+    branches: [master]
+
+permissions:
+  actions: read
+
+jobs:
+  alert:
+    name: Tell Slack
+    if: github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.event != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Send the names of the failed jobs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs?per_page=100" --jq '.jobs[]' |
+            jq -s --arg url "$RUN_URL" '
+              def bad: . != "success" and . != "skipped";
+              (map(select(.name == "Nightly passed" and .conclusion == "success")) | length > 0) as $passed
+              | map(select(.name != "Nightly passed" and (.conclusion | bad)) | "• \(.name): \(.conclusion)") as $failed
+              | (if $passed
+                 then ":large_yellow_circle: Draw Attention will break on a WordPress or PHP version that is coming. Releases go on."
+                 else ":red_circle: The Draw Attention nightly failed. Tuesday'"'"'s release waits until a night passes."
+                 end) as $title
+              | {text: ([$title] + $failed + ["<\($url)|See the run>"] | join("\n"))}' > message.json
+          curl --fail --silent --show-error -X POST -H 'Content-Type: application/json' --data @message.json "$SLACK_WEBHOOK_URL"

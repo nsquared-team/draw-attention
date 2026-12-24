@@ -11,6 +11,8 @@
 # BROWSER_ARGS     more arguments for Playwright, such as --project=webkit
 # PHPUNIT_ARGS     more arguments for PHPUnit, such as --filter=Load
 # SCRIPT           one file of tests/e2e (default: all)
+# BESIDE           a plugin from WordPress.org to run next to ours in the browser
+# BESIDE_CONTENT   what that plugin puts on the page with our image, such as a shortcode
 # WP_ENV_CORE and WP_ENV_PHP_VERSION pick the WordPress and PHP versions.
 #
 # Needs Docker, Node 20 or later, and PHP on this machine. The browser suite reaches the
@@ -72,9 +74,16 @@ if wants scripts; then
 fi
 
 if wants browser; then
+  if [ -n "${BESIDE:-}" ]; then
+    wp-env run cli wp plugin install "$BESIDE" --activate
+  fi
+  # The pictures are of the edit screen in current WordPress, with no other plugin.
+  if [ -n "${BESIDE:-}" ] || [[ "${WP_ENV_CORE:-latest}" != *latest* ]] || [[ "${WP_ENV_CORE:-}" == *nightly* ]]; then
+    BROWSER_ARGS="${BROWSER_ARGS:-} --grep-invert=screens.spec"
+  fi
   # shellcheck disable=SC2086 # BROWSER_ARGS holds several arguments.
   docker run --rm --init --platform linux/amd64 --network host --ipc host \
-    --user "$(id -u):$(id -g)" -e HOME=/tmp -e CI -e SITE_URL="$SITE_URL" \
+    --user "$(id -u):$(id -g)" -e HOME=/tmp -e CI -e SITE_URL="$SITE_URL" -e BESIDE_CONTENT \
     -v "$ROOT:/repo" -w /repo/tests "$PLAYWRIGHT_IMAGE" \
     npx playwright test --config browser/playwright.config.mjs ${BROWSER_ARGS:-}
 fi

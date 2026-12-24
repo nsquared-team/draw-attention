@@ -46,4 +46,28 @@ expect "a bug fix with a stated reason" pass rule bugfix $'Also in Pro: no\r\nNo
 expect "a bug fix with an empty reason" refuse rule bugfix $'Also in Pro: no\nNo regression test: n/a' readme.txt
 expect "a bug fix silent about Pro" refuse rule bugfix "" tests/php/cases/SaveTest.php
 
+# The Slack message, from the step itself, with a stand-in for GitHub and for Slack.
+ruby -ryaml -e 'puts YAML.load_file("../../.github/workflows/nightly-alert.yml")["jobs"]["alert"]["steps"][0]["run"]' >"$WORK/alert.sh"
+mkdir "$WORK/bin"
+echo 'cat "$JOBS"' >"$WORK/bin/gh"
+echo 'cp message.json "$SENT"' >"$WORK/bin/curl"
+chmod +x "$WORK/bin/"*
+# message <words it holds> <word it lacks> <name=conclusion...>
+message() {
+  local holds="$1" lacks="$2"
+  shift 2
+  printf '%s\n' "$@" | jq -R 'split("=") | {name: .[0], conclusion: .[1]}' >"$WORK/jobs"
+  rm -f "$WORK/sent"
+  (cd "$WORK" && PATH="$WORK/bin:$PATH" JOBS="$WORK/jobs" SENT="$WORK/sent" RUN_ID=1 GITHUB_REPOSITORY=a/b \
+    RUN_URL=https://example.com/run SLACK_WEBHOOK_URL=none bash alert.sh) || return 1
+  jq -r .text "$WORK/sent" | tee "$WORK/text"
+  grep -qF "$holds" "$WORK/text" && grep -qF "https://example.com/run" "$WORK/text" && ! grep -qF "$lacks" "$WORK/text"
+}
+expect "a failed night names the failed job" pass message "Oldest PHP / PHP: failure" "Newest PHP" \
+  "Oldest PHP / PHP=failure" "Newest PHP / PHP=success" "Nightly passed=failure"
+expect "a failed night says the release waits" pass message "release waits" "Releases go on" \
+  "Oldest PHP / PHP=cancelled" "Nightly passed=failure"
+expect "a break on a coming version says releases go on" pass message "Releases go on" "release waits" \
+  "Coming PHP / PHP=failure" "Nightly passed=success"
+
 exit $fail
