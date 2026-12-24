@@ -14,12 +14,12 @@ Risk: a flaky test blocks pull requests. Reverting the merge commit removes them
 The load-bearing 1%: the access test must find new handlers by itself.
 
 ## Definition of Done
-- [ ] Every shared text value survives two saves, and each setting and hotspot field does too.
-- [ ] Every request handler of the plugin refuses the wrong role, status and nonce.
-- [ ] A request handler that is not in the list fails the tests by name.
-- [ ] An image that is not published stays hidden in every place that can show it.
-- [ ] No hostile text typed in the edit screen can run in a visitor's page.
-- [ ] Updating from the WordPress.org version changes no stored data and no page.
-- [ ] Each past bug this part covers fails with a clear name on its old code and passes on current code.
-- [ ] The suite passed 5 times in a row.
-- [ ] The plugin zip holds none of the new files, and no plugin file changed.
+- [x] Every shared text value survives two saves, and each setting and hotspot field does too.
+- [x] Every request handler of the plugin refuses the wrong role, status and nonce.
+- [x] A request handler that is not in the list fails the tests by name.
+- [x] An image that is not published stays hidden in every place that can show it.
+- [x] No hostile text typed in the edit screen can run in a visitor's page.
+- [x] Updating from the WordPress.org version changes no stored data and no page.
+- [x] Each past bug this part covers fails with a clear name on its old code and passes on current code.
+- [x] The suite passed 5 times in a row.
+- [x] The plugin zip holds none of the new files, and no plugin file changed.
