@@ -18,9 +18,9 @@ GitHub stops schedules in a repository that is quiet for 60 days. No night then 
 The load-bearing 1%: the job named Nightly passed is green only when every blocking job passed.
 
 ## Definition of Done
-- [ ] One run on this pull request shows every blocking job and every plugin job green.
-- [ ] The alert-only jobs run, and a failure there leaves Nightly passed green.
-- [ ] A made-up failed night builds a message that names the failed jobs, and a green one sends nothing.
-- [ ] The job that holds the Slack address checks out no code.
-- [ ] The nightly passed 5 times in a row on its blocking jobs.
-- [ ] No plugin file changed.
+- [x] One run on this pull request shows every blocking job and every plugin job green.
+- [x] The alert-only jobs run, and a failure there leaves Nightly passed green.
+- [x] A made-up failed night builds a message that names the failed jobs, and a green one sends nothing.
+- [x] The job that holds the Slack address checks out no code.
+- [x] The nightly passed 5 times in a row on its blocking jobs.
+- [x] No plugin file changed.
