@@ -25,7 +25,15 @@ export default defineConfig({
   projects: [
     { name: "chromium", use: devices["Desktop Chrome"] },
     // The visitor's page also runs in the other engines. Everything else is Chromium only.
-    { name: "firefox", testMatch: /visitor.*\.spec\.mjs/, use: devices["Desktop Firefox"] },
-    { name: "webkit", testMatch: /visitor.*\.spec\.mjs/, use: devices["iPhone 15"] },
+    {
+      name: "firefox",
+      testMatch: /visitor.*\.spec\.mjs/,
+      use: devices["Desktop Firefox"],
+    },
+    {
+      name: "webkit",
+      testMatch: /visitor.*\.spec\.mjs/,
+      use: devices["iPhone 15"],
+    },
   ],
 });
