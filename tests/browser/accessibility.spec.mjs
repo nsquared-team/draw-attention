@@ -68,7 +68,10 @@ test("a screen reader hears what the picture is and what it is for", async ({
   // Each hotspot is something with a name, whatever kind of thing it is.
   for (const title of ["Kitchen", "Garden", "Fountain", "Tickets"]) {
     await expect(hotspot(page, title)).toHaveAccessibleName(title);
-    await expect(hotspot(page, title)).toHaveAttribute("role", /./);
+    await expect(hotspot(page, title)).toHaveAttribute(
+      "role",
+      /^(?!none$|presentation$)./,
+    );
   }
 });
 

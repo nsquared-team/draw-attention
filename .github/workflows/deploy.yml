@@ -1,5 +1,5 @@
-# Part 2 of the release. Part 1, release.yml, starts it for the release it just made, and it
-# can be started by hand. It takes that release's zip, tests it, asks the release gate,
+# Part 2 of the release. Part 1, release.yml, starts it every week for the release it just
+# made, and it can be started by hand. It takes that release's zip, tests it, asks the release gate,
 # deploys the same file to WordPress.org and then tests what WordPress.org offers.
 
 name: DA deploy to WordPress.org

@@ -66,6 +66,6 @@ if [ -n "$ZIP" ]; then
   fi
   while read -r file; do
     git show "$TARGET:$file" 2>/dev/null | cmp -s - "$ZIP/$file" || refuse "$file in the zip is not the one in $TARGET."
-  done < <(cd "$ZIP" && find . -type f | sed 's|^\./||')
+  done < <(cd "$ZIP" && find . ! -type d | sed 's|^\./||')
 fi
 echo "OK: $TARGET may be released. The nightly that covers it: $URL"
