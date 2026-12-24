@@ -33,9 +33,18 @@ export const test = base.extend({
       await use({
         image: (change = {}) => ask("image", change),
         page: (content = "[drawattention]", by = "") =>
-          ask("page", { content, by }),
+          ask("page", {
+            content: content + (process.env.BESIDE_CONTENT ?? ""),
+            by,
+          }),
         meta: (id) => ask("meta", { id }),
       });
+      if (process.env.BESIDE_CONTENT) {
+        expect(
+          await ask("beside", { content: process.env.BESIDE_CONTENT }),
+          "the other plugin draws its part of the page",
+        ).toBe(true);
+      }
       expect(
         await ask("messages"),
         "PHP messages caused by the plugin",

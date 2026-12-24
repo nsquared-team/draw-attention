@@ -18,6 +18,30 @@ on:
         description: "PHP version to test on"
         type: string
         default: "8.3"
+      label:
+        description: "What sets this call apart from others in the same run"
+        type: string
+        default: "plugin"
+      beside:
+        description: "Plugin from WordPress.org to run next to ours"
+        type: string
+        default: ""
+      beside_content:
+        description: "What that plugin puts on the same page as our image"
+        type: string
+        default: ""
+      suites:
+        description: "The jobs to run, as JSON"
+        type: string
+        default: |
+          [
+            { "name": "Packaging", "suite": "packaging" },
+            { "name": "PHP", "suite": "php" },
+            { "name": "Scripts", "suite": "scripts" },
+            { "name": "Chromium", "suite": "browser", "browser": "chromium" },
+            { "name": "Firefox", "suite": "browser", "browser": "firefox" },
+            { "name": "WebKit", "suite": "browser", "browser": "webkit" }
+          ]
 
 permissions:
   contents: read
@@ -26,6 +50,8 @@ env:
   PLUGIN_ZIP: ${{ github.workspace }}/zip/draw-attention.zip
   WP_ENV_CORE: ${{ inputs.wordpress }}
   WP_ENV_PHP_VERSION: ${{ inputs.php }}
+  BESIDE: ${{ inputs.beside }}
+  BESIDE_CONTENT: ${{ inputs.beside_content }}
 
 jobs:
   suite:
@@ -35,13 +61,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { name: Packaging, suite: packaging }
-          - { name: PHP, suite: php }
-          - { name: Scripts, suite: scripts }
-          - { name: Chromium, suite: browser, browser: chromium }
-          - { name: Firefox, suite: browser, browser: firefox }
-          - { name: WebKit, suite: browser, browser: webkit }
+        include: ${{ fromJSON(inputs.suites) }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -68,6 +88,6 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: reports ${{ inputs.artifact }} ${{ matrix.name }}
+          name: reports ${{ inputs.label }} ${{ matrix.name }}
           path: tests/build
           if-no-files-found: ignore

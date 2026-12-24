@@ -93,17 +93,23 @@ test("our image keeps working when another plugin brings its own Leaflet", async
   site,
 }) => {
   await site.image();
-  // Theirs loads after ours, and before our picture has arrived and is drawn on.
-  await page.addInitScript(() =>
-    document.addEventListener(
-      "DOMContentLoaded",
-      () => (window.L = { version: "theirs" }),
-      { capture: true },
-    ),
-  );
+  // Beside a real map plugin its own Leaflet is on the page, so no stand-in is needed.
+  const real = Boolean(process.env.BESIDE_CONTENT);
+  if (!real) {
+    // Theirs loads after ours, and before our picture has arrived and is drawn on.
+    await page.addInitScript(() =>
+      document.addEventListener(
+        "DOMContentLoaded",
+        () => (window.L = { version: "theirs" }),
+        { capture: true },
+      ),
+    );
+  }
   await page.goto((await site.page()).bare);
   await expectInPlace(page);
-  expect(await page.evaluate(() => window.L.version)).toBe("theirs");
+  expect(await page.evaluate(() => window.L?.version)).toEqual(
+    real ? expect.any(String) : "theirs",
+  );
   await hotspot(page, "Kitchen").click();
   await expect(moreInfo(page)).toContainText("bread");
 });
