@@ -71,11 +71,14 @@ abstract class CMB2_Hookup_Base {
 
 		$args = func_get_args();
 
-		// Get object hash.. This bypasses issues with serializing closures.
+		// PHP 8.6 deprecates spl_object_hash(), and PHP before 7.2 has no spl_object_id().
+		$get_id = function_exists( 'spl_object_id' ) ? 'spl_object_id' : 'spl_object_hash';
+
+		// Get object id. This bypasses issues with serializing closures.
 		if ( is_object( $hook ) ) {
-			$args[1] = spl_object_hash( $args[1] );
+			$args[1] = $get_id( $args[1] );
 		} elseif ( is_array( $hook ) && is_object( $hook[0] ) ) {
-			$args[1][0] = spl_object_hash( $hook[0] );
+			$args[1][0] = $get_id( $hook[0] );
 		}
 
 		$key = md5( serialize( $args ) );

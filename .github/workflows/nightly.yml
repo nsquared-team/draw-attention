@@ -1,0 +1,118 @@
+# Tests what a pull request has no time for: other versions of WordPress and PHP, and the
+# free plugins that have clashed with ours. The release waits for the job "Nightly passed".
+# nightly-alert.yml tells Slack when a job fails.
+#
+# Paid plugins stay a manual check: Beaver Builder, Elementor Pro and WPML.
+name: Nightly
+
+on:
+  schedule:
+    # Four hours before the Tuesday release, which wants a night that is less than a day old.
+    - cron: '0 13 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/nightly.yml
+      - .github/workflows/test-zip.yml
+
+concurrency:
+  # A night always runs to its end: a cancelled one counts as failed and holds the release.
+  group: da-nightly-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build the zip
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: bash tests/build-zip.sh
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: plugin
+          path: build/draw-attention.zip
+
+  versions:
+    name: ${{ matrix.name }}
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Oldest WordPress and PHP, wordpress: 'https://wordpress.org/wordpress-6.2.zip', php: '7.4' }
+          - { name: Oldest PHP, wordpress: 'https://wordpress.org/latest.zip', php: '7.4' }
+          - { name: Newest PHP, wordpress: 'https://wordpress.org/latest.zip', php: '8.5' }
+    uses: ./.github/workflows/test-zip.yml
+    with:
+      artifact: plugin
+      label: ${{ matrix.name }}
+      wordpress: ${{ matrix.wordpress }}
+      php: ${{ matrix.php }}
+
+  # Not out yet, or so new that few sites run it. A failure alerts, and blocks nothing.
+  coming:
+    name: ${{ matrix.name }}
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Coming WordPress, wordpress: 'https://wordpress.org/nightly-builds/wordpress-latest.zip', php: '8.3' }
+          - { name: Coming PHP, wordpress: 'https://wordpress.org/latest.zip', php: '8.6' }
+    uses: ./.github/workflows/test-zip.yml
+    with:
+      artifact: plugin
+      label: ${{ matrix.name }}
+      wordpress: ${{ matrix.wordpress }}
+      php: ${{ matrix.php }}
+
+  beside:
+    name: Beside ${{ matrix.plugin }}
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { plugin: mainwp-child }
+          - { plugin: wp-mapit }
+          # Its map stands on the same page as our image, so two Leaflets meet.
+          - { plugin: leaflet-map, content: '[leaflet-map]' }
+          - { plugin: elementor }
+          - { plugin: beaver-builder-lite-version }
+          - { plugin: conditionally-display-featured-image-on-singular-pages }
+    uses: ./.github/workflows/test-zip.yml
+    with:
+      artifact: plugin
+      label: ${{ matrix.plugin }}
+      beside: ${{ matrix.plugin }}
+      beside_content: ${{ matrix.content || '' }}
+      suites: '[{ "name": "Chromium", "suite": "browser", "browser": "chromium" }]'
+
+  # The release gate asks for this job by name. It leaves out "coming" on purpose.
+  passed:
+    name: Nightly passed
+    needs: [build, versions, beside]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: bash tests/ci/all-passed.sh "$NEEDS"

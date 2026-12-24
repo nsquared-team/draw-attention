@@ -5,6 +5,14 @@ on:
     # labeled and unlabeled are here for the changelog label step: it reads the
     # pull request's labels, so a label change has to run the job again.
     types: [opened, synchronize, reopened, labeled, unlabeled]
+  # The last job starts this by hand for the formatting commit, because checks wait for a
+  # person's approval on a commit pushed with the default token, and a pull request cannot
+  # merge until they have run on its newest commit.
+  workflow_dispatch:
+    inputs:
+      pull_request:
+        description: "Number of the pull request this branch belongs to"
+        required: true
 
 concurrency:
   group: da-ci-${{ github.head_ref || github.ref_name }}
@@ -23,11 +31,13 @@ jobs:
   # The installed coding standards are Zend, PEAR, PSR2, Squiz, PSR12, MySource, PSR1, PHPCompatibility, PHPCompatibilityParagonieRandomCompat, PHPCompatibilityParagonieSodiumCompat, PHPCompatibilityWP, WordPress, WordPress-Extra, WordPress-Core and WordPress-Docs
   static-code-analysis:
     name: Static Code Analysis
-    if: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     # The last step pushes the formatter's fixes to the pull request's branch.
     permissions:
       contents: write
+      pull-requests: read
+    outputs:
+      pushed: ${{ steps.push.outputs.pushed }}
     env:
       phpcs_config_flags: --standard=WordPress --ignore=vendor,node_modules --extensions=php --runtime-set testVersion 7.2
     steps:
@@ -39,7 +49,7 @@ jobs:
 
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.ref }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
           persist-credentials: false
         
       # The release job lists a pull request in the public changelog only when it
@@ -48,8 +58,10 @@ jobs:
       # leave one out on purpose.
       - name: Require a changelog label
         env:
-          PR_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pull_request }}
         run: |
+          PR_LABELS=$(gh pr view "$PR_NUMBER" --json labels --jq '[.labels[].name]')
           allowed=$(jq -c '[.categories[].labels[]] + ["no-changelog"]' .github/config/changelog_configuration.json)
           if ! jq -e --argjson allowed "$allowed" 'any(.[]; IN($allowed[]))' <<< "$PR_LABELS" > /dev/null; then
             echo "::error::Add one changelog label to this pull request: $(jq -r 'join(", ")' <<< "$allowed"). no-changelog keeps it out of the public changelog."
@@ -73,7 +85,7 @@ jobs:
           
       - name: Install dependencies
         run: | 
-          npm install
+          npm ci
           npm install -g prettier
           npm install -g eslint@7.32.0
 
@@ -116,8 +128,11 @@ jobs:
           git checkout composer.json
           git checkout composer.lock
           
-      # The push below will not trigger a new workflow because it uses the default GITHUB_TOKEN
+      # The next job starts the checks on this commit. A run started that way pushes nothing,
+      # so this cannot go round in circles.
       - name: Commit and push changes
+        id: push
+        if: ${{ github.event_name == 'pull_request' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -127,4 +142,29 @@ jobs:
           git commit -m "Automated code formatting on branch done." > /dev/null || exit 0
           # The checkout keeps no token, so git logs in here, for this one push.
           gh auth setup-git
-          git push origin "HEAD:refs/heads/${GITHUB_HEAD_REF}" || true
+          git push origin "HEAD:refs/heads/${GITHUB_HEAD_REF}" || exit 0
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+
+  # A job of its own, so the packages installed above never hold a token that can start
+  # workflows.
+  check-the-formatting-commit:
+    name: Check the formatting commit
+    needs: static-code-analysis
+    if: needs.static-code-analysis.outputs.pushed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh workflow run tests.yml --ref "$GITHUB_HEAD_REF"
+          gh workflow run plugin-check.yml --ref "$GITHUB_HEAD_REF"
+          # This workflow comes last: its new run replaces this one.
+          for workflow in bugfix-test.yml ci.yml; do
+            gh workflow run "$workflow" --ref "$GITHUB_HEAD_REF" -f pull_request="$PR_NUMBER" ||
+              echo "::warning::$workflow did not start on the formatting commit. Push any commit to run it."
+          done

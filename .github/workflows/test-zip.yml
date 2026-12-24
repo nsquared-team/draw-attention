@@ -1,0 +1,93 @@
+# Tests one built plugin zip, the exact files a customer gets. Any workflow that has a zip
+# to test calls this, so a test is written once.
+# tests/run.sh holds the logic, and runs the same suites on your own machine.
+name: Test a plugin zip
+
+on:
+  workflow_call:
+    inputs:
+      artifact:
+        description: "Artifact of this run that holds draw-attention.zip"
+        required: true
+        type: string
+      wordpress:
+        description: "Address of the WordPress zip to test on"
+        type: string
+        default: "https://wordpress.org/latest.zip"
+      php:
+        description: "PHP version to test on"
+        type: string
+        default: "8.3"
+      label:
+        description: "What sets this call apart from others in the same run"
+        type: string
+        default: "plugin"
+      beside:
+        description: "Plugin from WordPress.org to run next to ours"
+        type: string
+        default: ""
+      beside_content:
+        description: "What that plugin puts on the same page as our image"
+        type: string
+        default: ""
+      suites:
+        description: "The jobs to run, as JSON"
+        type: string
+        default: |
+          [
+            { "name": "Packaging", "suite": "packaging" },
+            { "name": "PHP", "suite": "php" },
+            { "name": "Scripts", "suite": "scripts" },
+            { "name": "Chromium", "suite": "browser", "browser": "chromium" },
+            { "name": "Firefox", "suite": "browser", "browser": "firefox" },
+            { "name": "WebKit", "suite": "browser", "browser": "webkit" }
+          ]
+
+permissions:
+  contents: read
+
+env:
+  PLUGIN_ZIP: ${{ github.workspace }}/zip/draw-attention.zip
+  WP_ENV_CORE: ${{ inputs.wordpress }}
+  WP_ENV_PHP_VERSION: ${{ inputs.php }}
+  BESIDE: ${{ inputs.beside }}
+  BESIDE_CONTENT: ${{ inputs.beside_content }}
+
+jobs:
+  suite:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(inputs.suites) }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: tests/package-lock.json
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: ${{ inputs.artifact }}
+          path: zip
+
+      - name: Test the zip
+        env:
+          SUITE: ${{ matrix.suite }}
+          BROWSER_ARGS: ${{ matrix.browser && format('--project={0}', matrix.browser) || '' }}
+        run: bash tests/run.sh "$SUITE"
+
+      - name: Keep the reports
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: reports ${{ inputs.label }} ${{ matrix.name }}
+          path: tests/build
+          if-no-files-found: ignore

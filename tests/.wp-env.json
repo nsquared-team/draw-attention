@@ -1,0 +1,17 @@
+{
+  "core": "https://wordpress.org/latest.zip",
+  "phpVersion": "8.3",
+  "config": {
+    "WP_DEBUG": true,
+    "WP_DEBUG_DISPLAY": false,
+    "WP_DEBUG_LOG": true,
+    "SCRIPT_DEBUG": false,
+    "AUTOMATIC_UPDATER_DISABLED": true,
+    "DISALLOW_FILE_EDIT": false
+  },
+  "mappings": {
+    "wp-content/plugins/draw-attention": "../build/draw-attention",
+    "wp-content/mu-plugins/da-test-site.php": "./site/da-test-site.php",
+    "wp-content/da-tests": "."
+  }
+}

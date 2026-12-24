@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Checks the built WordPress.org file set (release/svn, from `npx grunt wporg`)
-# against three failure classes that have already happened for real:
+# against four failure classes that have already happened for real:
 #
 #  - a readme changelog WordPress.org cannot read: it shipped under Markdown
 #    headings, which WordPress.org's readme parser folds into the description,
@@ -8,6 +8,7 @@
 #  - dev-only paths leaking into the build: the bare "!external" Gruntfile
 #    glob shipped external/ to wp.org until it was tightened, because a bare
 #    directory negation does not exclude the directory's children;
+#  - a version number that differs between the header, the readme and the code;
 #  - shipped PHP files executable directly without a guard: the unguarded
 #    templates answered direct HTTP requests with a fatal-error page leaking
 #    the server's absolute filesystem path.
@@ -29,6 +30,14 @@ done
 for p in draw-attention.php readme.txt uninstall.php index.php admin public includes languages LICENSE.txt; do
   [ -e "$BUILD_DIR/$p" ] || err "expected shipped path missing: $p"
 done
+
+# WordPress offers the update by the readme, shows the header, and tells browsers to fetch
+# new scripts by the constant. One that lags leaves visitors with old scripts.
+header=$(sed -nE 's/^Version:[[:space:]]*//p' "$BUILD_DIR/draw-attention.php")
+stable=$(sed -nE 's/^Stable tag:[[:space:]]*([^[:space:]]+).*/\1/p' "$BUILD_DIR/readme.txt")
+constant=$(sed -nE "s/.*const VERSION *= *'([^']+)'.*/\1/p" "$BUILD_DIR/public/class-drawattention.php")
+[ -n "$header" ] && [ "$header" = "$stable" ] && [ "$header" = "$constant" ] ||
+  err "versions differ: plugin header '$header', readme '$stable', VERSION '$constant'"
 
 # The readme's changelog must sit under the headings WordPress.org's readme
 # parser reads: one "== Changelog ==" line, then "= <version> - <date> =" entries.

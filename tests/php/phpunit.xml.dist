@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<!--
+	The convert* switches are off because tests/site/da-test-site.php collects every
+	PHP message the plugin causes, and DA_TestCase fails the test on any it holds.
+	WordPress's own messages on a new PHP version are not the plugin's to fix.
+-->
+<phpunit bootstrap="bootstrap.php" colors="true" cacheResult="false"
+	convertErrorsToExceptions="false" convertNoticesToExceptions="false"
+	convertWarningsToExceptions="false" convertDeprecationsToExceptions="false"
+	failOnEmptyTestSuite="true" failOnRisky="true" failOnSkipped="true" failOnIncomplete="true" failOnWarning="true">
+	<testsuites>
+		<testsuite name="draw-attention">
+			<directory suffix="Test.php">cases</directory>
+			<exclude>cases/ConflictTest.php</exclude>
+		</testsuite>
+		<!-- Last, because the other plugins it brings stay for the rest of the run. -->
+		<testsuite name="beside other plugins">
+			<file>cases/ConflictTest.php</file>
+		</testsuite>
+	</testsuites>
+</phpunit>

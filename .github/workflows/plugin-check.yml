@@ -28,6 +28,9 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          # npm ci runs next; keep the PR-write token out of .git/config.
+          persist-credentials: false
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -36,7 +39,7 @@ jobs:
 
       - name: Build the WordPress.org file set
         run: |
-          npm install
+          npm ci
           npx grunt wporg
           echo "----- release/svn top level -----"
           ls -la release/svn

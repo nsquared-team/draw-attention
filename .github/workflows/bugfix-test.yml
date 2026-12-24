@@ -1,0 +1,62 @@
+# A bug fix brings a test that fails without it. The changed tests run on the plugin as it
+# is on the base branch, and at least one has to fail there. tests/ci/bugfix-rule.sh holds
+# the rule and the way to state an exception.
+name: Bug fix rule
+
+on:
+  pull_request:
+    # The rule reads the labels and the description, so a change to either runs it again.
+    types: [opened, synchronize, reopened, labeled, unlabeled, edited]
+  workflow_dispatch:
+    inputs:
+      pull_request:
+        description: "Pull request number"
+        required: true
+
+concurrency:
+  group: da-bugfix-${{ github.event.pull_request.number || inputs.pull_request }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  bugfix-test:
+    name: Bug fix has a test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Read the pull request
+        id: rule
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number || inputs.pull_request }}
+        run: |
+          pr=$(gh pr view "$NUMBER" --json labels,body,baseRefName)
+          base=$(git merge-base HEAD "origin/$(jq -r .baseRefName <<<"$pr")")
+          # A pull request's own checkout already holds the base merged in.
+          git diff --name-only --diff-filter=d "$base" HEAD > "$RUNNER_TEMP/changed"
+          bash tests/ci/bugfix-rule.sh "$pr" "$RUNNER_TEMP/changed" > "$RUNNER_TEMP/tests"
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          echo "count=$(grep -c . "$RUNNER_TEMP/tests" || true)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        if: steps.rule.outputs.count != '0'
+        with:
+          node-version: 20
+
+      - name: See the changed tests fail without the fix
+        if: steps.rule.outputs.count != '0'
+        env:
+          BASE: ${{ steps.rule.outputs.base }}
+        run: |
+          git worktree add "$RUNNER_TEMP/base" "$BASE"
+          bash tests/build-zip.sh "$RUNNER_TEMP/base" "$PWD/build/before-the-fix.zip"
+          mapfile -t files < "$RUNNER_TEMP/tests"
+          bash tests/ci/fails-without-fix.sh build/before-the-fix.zip "${files[@]}"

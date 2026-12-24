@@ -1,0 +1,42 @@
+{
+  "about": "Text a customer can type that has broken, or could break, a save, an export or a page. Every test that stores text loops over this list, so adding a value here adds it everywhere.",
+  "text": {
+    "plain": "Main entrance",
+    "double quotes": "The \"old\" door",
+    "apostrophe": "Curator's room",
+    "ampersand": "Food & drink",
+    "typed entity": "Fish &amp; chips",
+    "emoji": "Garden 🌳",
+    "accents": "Café Zoë",
+    "right to left": "مرحبا بكم",
+    "less than": "Under 5 < free",
+    "percent and plus": "50% + tax",
+    "zero": "0",
+    "empty": "",
+    "very long": "@repeat:Long sentence with several words. :400"
+  },
+  "text a copy loses": {
+    "typed quote entity": "A 5&quot; pipe"
+  },
+  "html": {
+    "link": "<p>Read <a href=\"https://example.com/?a=1&amp;b=2\" target=\"_blank\" rel=\"noopener\">more</a></p>",
+    "inline style": "<p style=\"text-align: center;color: #ff0000\">Red</p>",
+    "class": "<p class=\"wp-block-paragraph big\">Classy</p>",
+    "table": "<table><tbody><tr><td colspan=\"2\">Cell</td></tr></tbody></table>",
+    "image": "<img class=\"alignnone size-full\" src=\"https://example.com/a.png\" alt=\"A map\" width=\"30\" height=\"20\" />",
+    "shortcode": "[gallery ids=\"1,2\" columns=\"3\"]",
+    "line breaks": "First line\n\nSecond line"
+  },
+  "hostile": {
+    "script tag": "<script>window.daHacked=1</script>",
+    "image error": "<img src=x onerror=\"window.daHacked=1\">",
+    "attribute break": "\" onmouseover=\"window.daHacked=1\" x=\"",
+    "single quote attribute break": "' onfocus='window.daHacked=1' autofocus='",
+    "svg load": "<svg onload=\"window.daHacked=1\"></svg>",
+    "closing script": "</script><script>window.daHacked=1</script>",
+    "closing style": "</style><script>window.daHacked=1</script>",
+    "closing textarea": "</textarea><script>window.daHacked=1</script>",
+    "encoded tag": "&lt;img src=x onerror=window.daHacked=1&gt;",
+    "javascript address": "javascript:window.daHacked=1"
+  }
+}
