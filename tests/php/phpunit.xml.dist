@@ -11,6 +11,11 @@
 	<testsuites>
 		<testsuite name="draw-attention">
 			<directory suffix="Test.php">cases</directory>
+			<exclude>cases/ConflictTest.php</exclude>
+		</testsuite>
+		<!-- Last, because the other plugins it brings stay for the rest of the run. -->
+		<testsuite name="beside other plugins">
+			<file>cases/ConflictTest.php</file>
 		</testsuite>
 	</testsuites>
 </phpunit>
