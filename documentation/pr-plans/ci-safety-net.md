@@ -16,9 +16,9 @@ The schedule, the Slack messages and the real deploy run only from master, so th
 The load-bearing 1%: the release gate, which stands between a merge and every customer.
 
 ## Definition of Done
-- [ ] Every past bug on the approved map has a test that fails on its old code, or a stated reason why not.
-- [ ] Each of 20 small faults, chosen by someone who had not seen the tests, is caught or explained.
-- [ ] The full suite passed 5 times in a row on the final code, in under 10 minutes each.
-- [ ] The nightly's blocking jobs passed 5 times in a row.
-- [ ] The release gate refuses a failed, cancelled, skipped, running, old and missing night.
-- [ ] No plugin file changed, and the plugin zip holds none of the new files.
+- [x] Every past bug on the approved map has a test that fails on its old code, or a stated reason why not.
+- [x] Each of 20 small faults, chosen by someone who had not seen the tests, is caught or explained.
+- [x] The full suite passed 5 times in a row on the final code, in under 10 minutes each.
+- [x] The nightly's blocking jobs passed 5 times in a row.
+- [x] The release gate refuses a failed, cancelled, skipped, running, old and missing night.
+- [x] No plugin file changed, and the plugin zip holds none of the new files.
