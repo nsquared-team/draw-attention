@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Decides whether a pull request keeps the bug fix rule, before any test runs.
 #
-# A pull request labelled bugfix or bug must:
+# A pull request with a label that puts it under Fixes in the changelog must:
 #  - say whether Draw Attention Pro has the bug too, on a line "Also in Pro: yes" or
 #    "Also in Pro: no", because the two plugins share code and fixes went missing;
 #  - change a test, which the workflow then runs on the old plugin code to see it fail;
@@ -14,19 +14,21 @@ set -euo pipefail
 PR="$1"
 CHANGED="$2"
 
-if ! jq -e 'any(.labels[]?.name; . == "bugfix" or . == "bug")' <<<"$PR" >/dev/null; then
+FIXES=$(jq -ce '.categories[] | select(.title == "## Fixes") | .labels' "$(dirname "$0")/../../.github/config/changelog_configuration.json")
+if ! jq -e --argjson fixes "$FIXES" 'any(.labels[]?.name; IN($fixes[]))' <<<"$PR" >/dev/null; then
   echo "Not a bug fix." >&2
   exit 0
 fi
 
-BODY=$(jq -r '.body // ""' <<<"$PR" | tr -d '\r')
-if ! grep -qiE '^[-* ]*Also in Pro: *(yes|no)\b' <<<"$BODY"; then
+# Without the marks that make text bold or code.
+BODY=$(jq -r '.body // ""' <<<"$PR" | tr -d '\r*_`')
+if ! grep -qiE '^[- ]*Also in Pro: *(yes|no)\b' <<<"$BODY"; then
   echo '::error::Add a line to the description that says whether Draw Attention Pro has this bug: "Also in Pro: yes" or "Also in Pro: no".' >&2
   exit 1
 fi
 
 # At least three words, so "n/a" is not a reason.
-if REASON=$(grep -iE '^[-* ]*No regression test: *[^ ]+ +[^ ]+ +[^ ]+' <<<"$BODY"); then
+if REASON=$(grep -iE '^[- ]*No regression test: *[^ ]+ +[^ ]+ +[^ ]+' <<<"$BODY"); then
   echo "::notice::$REASON" >&2
   exit 0
 fi

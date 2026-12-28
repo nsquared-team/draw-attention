@@ -38,7 +38,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           NUMBER: ${{ github.event.pull_request.number || inputs.pull_request }}
         run: |
-          pr=$(gh pr view "$NUMBER" --json labels,body,baseRefName)
+          pr=$(gh pr view "$NUMBER" --json labels,body,baseRefName,headRefName)
+          # A number typed by hand must be the pull request of the branch this check lands on.
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ "$(jq -r .headRefName <<<"$pr")" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Pull request $NUMBER is not the one of branch $GITHUB_REF_NAME."
+            exit 1
+          fi
           base=$(git merge-base HEAD "origin/$(jq -r .baseRefName <<<"$pr")")
           # A pull request's own checkout already holds the base merged in.
           git diff --name-only --diff-filter=d "$base" HEAD > "$RUNNER_TEMP/changed"

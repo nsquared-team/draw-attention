@@ -5,10 +5,12 @@
 #
 # Usage: tests/ci/fails-without-fix.sh <zip of the old plugin> <test file>...
 set -euo pipefail
-cd "$(dirname "$0")/.."
+# Before the change of folder, because the zip may be named from where this starts.
 PLUGIN_ZIP="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
+[ -f "$PLUGIN_ZIP" ] || { echo "::error::No zip at $1." >&2; exit 1; }
 export PLUGIN_ZIP
 shift
+cd "$(dirname "$0")/.."
 
 # How many tests a report says failed.
 failures() { grep -oE '<testsuites?[^>]*' "$1" | grep -oE '(failures|errors)="[0-9]+"' | tr -dc '0-9\n' | sort -n | tail -1; }

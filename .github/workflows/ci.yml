@@ -16,7 +16,9 @@ on:
 
 concurrency:
   group: da-ci-${{ github.head_ref || github.ref_name }}
-  cancel-in-progress: true
+  # A changed label waits for the run it meets: cancelled between its formatting commit and the
+  # checks it starts there, that run would leave the commit without checks.
+  cancel-in-progress: ${{ github.event.action != 'labeled' && github.event.action != 'unlabeled' }}
 
 permissions: {}
 
@@ -32,22 +34,22 @@ jobs:
   static-code-analysis:
     name: Static Code Analysis
     runs-on: ubuntu-latest
-    # The last step pushes the formatter's fixes to the pull request's branch.
     permissions:
-      contents: write
+      contents: read
       pull-requests: read
     outputs:
-      pushed: ${{ steps.push.outputs.pushed }}
+      changed: ${{ steps.fixes.outputs.changed }}
+      head: ${{ steps.fixes.outputs.head }}
     env:
       phpcs_config_flags: --standard=WordPress --ignore=vendor,node_modules --extensions=php --runtime-set testVersion 7.2
     steps:
       - name: Install PHP
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2, 2026-12-17
         with:
           php-version: 7.2
           coverage: none
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
           persist-credentials: false
@@ -61,18 +63,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number || inputs.pull_request }}
         run: |
-          PR_LABELS=$(gh pr view "$PR_NUMBER" --json labels --jq '[.labels[].name]')
+          pr=$(gh pr view "$PR_NUMBER" --json labels,headRefName)
+          # A number typed by hand must be the pull request of the branch this check lands on.
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ "$(jq -r .headRefName <<< "$pr")" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Pull request $PR_NUMBER is not the one of branch $GITHUB_REF_NAME."
+            exit 1
+          fi
+          PR_LABELS=$(jq -c '[.labels[].name]' <<< "$pr")
           allowed=$(jq -c '[.categories[].labels[]] + ["no-changelog"]' .github/config/changelog_configuration.json)
           if ! jq -e --argjson allowed "$allowed" 'any(.[]; IN($allowed[]))' <<< "$PR_LABELS" > /dev/null; then
             echo "::error::Add one changelog label to this pull request: $(jq -r 'join(", ")' <<< "$allowed"). no-changelog keeps it out of the public changelog."
             exit 1
           fi
 
-      - name: Set git user information
-        run: |
-          git config --global user.email "otto@nsquared.io"
-          git config --global user.name "otto-bot-git"
-          
       - name: Prepare environment
         run: |
           composer init --name nsquared-team/draw-attention --no-interaction
@@ -128,39 +131,64 @@ jobs:
           git checkout composer.json
           git checkout composer.lock
           
-      # The next job starts the checks on this commit. A run started that way pushes nothing,
-      # so this cannot go round in circles.
-      - name: Commit and push changes
-        id: push
+      # A run started by hand is for the formatting commit itself, so it pushes nothing and
+      # this cannot go round in circles.
+      - name: Collect the formatting fixes
+        id: fixes
         if: ${{ github.event_name == 'pull_request' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           # just a guard, we also should keep on excluding the minified files
           git restore "*min.*"
           git add -A
-          git commit -m "Automated code formatting on branch done." > /dev/null || exit 0
-          # The checkout keeps no token, so git logs in here, for this one push.
-          gh auth setup-git
-          git push origin "HEAD:refs/heads/${GITHUB_HEAD_REF}" || exit 0
-          echo "pushed=true" >> "$GITHUB_OUTPUT"
+          git diff --cached --binary > "$RUNNER_TEMP/formatting.patch"
+          [ -s "$RUNNER_TEMP/formatting.patch" ] || exit 0
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          echo "head=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
-  # A job of its own, so the packages installed above never hold a token that can start
-  # workflows.
-  check-the-formatting-commit:
-    name: Check the formatting commit
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: steps.fixes.outputs.changed == 'true'
+        with:
+          name: formatting
+          path: ${{ runner.temp }}/formatting.patch
+          if-no-files-found: error
+
+  # A job of its own, so the packages installed above never hold a token that can push or
+  # start workflows.
+  push-the-formatting-commit:
+    name: Push the formatting commit
     needs: static-code-analysis
-    if: needs.static-code-analysis.outputs.pushed == 'true'
+    if: needs.static-code-analysis.outputs.changed == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
+      contents: write
       actions: write
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ needs.static-code-analysis.outputs.head }}
+          persist-credentials: false
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: formatting
+          path: ${{ runner.temp }}
+
       - env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
+          git config user.email "otto@nsquared.io"
+          git config user.name "otto-bot-git"
+          git apply --index "$RUNNER_TEMP/formatting.patch"
+          git commit -m "Automated code formatting on branch done." > /dev/null
+          # The checkout keeps no token, so git logs in here, for this one push.
+          gh auth setup-git
+          if [ "$(git ls-remote origin "refs/heads/$GITHUB_HEAD_REF" | cut -f1)" != "$(git rev-parse HEAD~1)" ]; then
+            echo "::notice::The branch has a newer commit. Its own run formats and checks it."
+            exit 0
+          fi
+          git push origin "HEAD:refs/heads/$GITHUB_HEAD_REF"
           gh workflow run tests.yml --ref "$GITHUB_HEAD_REF"
           gh workflow run plugin-check.yml --ref "$GITHUB_HEAD_REF"
           # This workflow comes last: its new run replaces this one.
