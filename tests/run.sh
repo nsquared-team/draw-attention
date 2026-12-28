@@ -52,6 +52,8 @@ if wants php || wants scripts || wants browser; then
   [ -x node_modules/.bin/wp-env ] || npm ci --no-audit --no-fund
   # The start downloads WordPress and its images, so one lost connection gets a second try.
   wp-env start || wp-env start
+  # An earlier run on this machine may have left another plugin on.
+  wp-env run cli wp plugin deactivate --all --exclude=draw-attention
   wp-env run cli wp plugin activate draw-attention
 fi
 
@@ -75,13 +77,15 @@ fi
 
 if wants browser; then
   if [ -n "${BESIDE:-}" ]; then
-    wp-env run cli wp plugin install "$BESIDE" --activate
+    install() { wp-env run cli wp plugin install "$BESIDE" --activate; }
+    install || install
     # Some plugins send the first visit to wp-admin to their welcome page.
     curl -fsSL --cookie "" -o /dev/null "$SITE_URL/?da_login=admin&to=/wp-admin/"
   fi
   # Themes, buttons and other plugins change the look, so the pictures are compared only on
   # current WordPress with our plugin alone.
   if [ -n "${BESIDE:-}" ] || [[ "${WP_ENV_CORE:-latest}" != *latest* ]] || [[ "${WP_ENV_CORE:-}" == *nightly* ]]; then
+    echo "The screenshots are not compared: this is not current WordPress with our plugin alone."
     BROWSER_ARGS="${BROWSER_ARGS:-} --grep-invert=screens.spec"
   fi
   # shellcheck disable=SC2086 # BROWSER_ARGS holds several arguments.

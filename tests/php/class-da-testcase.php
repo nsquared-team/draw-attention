@@ -41,6 +41,15 @@ abstract class DA_TestCase extends WP_UnitTestCase {
 	}
 
 	/**
+	 * What WordPress does before it shows any wp-admin page, but for the header it sends.
+	 */
+	protected function open_wp_admin() {
+		set_current_screen( 'dashboard' );
+		remove_action( 'admin_init', 'wp_admin_headers' );
+		do_action( 'admin_init' );
+	}
+
+	/**
 	 * What a function prints.
 	 *
 	 * @param callable $callback Function.

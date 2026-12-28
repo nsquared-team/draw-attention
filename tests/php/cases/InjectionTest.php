@@ -74,8 +74,11 @@ class InjectionTest extends DA_TestCase {
 	 */
 	private function quietly_shown() {
 		$level = error_reporting( 0 );
-		$html  = do_shortcode( '[drawattention]' );
-		error_reporting( $level );
+		try {
+			$html = do_shortcode( '[drawattention]' );
+		} finally {
+			error_reporting( $level );
+		}
 		$this->assertStringContainsString( 'hotspots-image-container', $html, 'The page shows no image.' );
 		return $html;
 	}

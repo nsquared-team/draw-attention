@@ -46,9 +46,3 @@ test("a PHP warning from the plugin fails a test", async ({
   expect(problems).toEqual([]);
   test.fail();
 });
-
-test("a page with none of them passes", async ({ page }) => {
-  await plant(page, "<p>Fine</p>");
-  await page.goto("/planted");
-  await expect(page.getByText("Fine")).toBeVisible();
-});

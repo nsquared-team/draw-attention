@@ -56,7 +56,7 @@ class ConflictTest extends DA_TestCase {
 				'php_reporting'   => true,
 			)
 		);
-		DrawAttention_Admin::get_instance()->fix_mainwp_conflict();
+		$this->open_wp_admin();
 		$this->assertSame(
 			array(
 				'scripts_version' => false,
@@ -73,7 +73,7 @@ class ConflictTest extends DA_TestCase {
 	public function test_mainwp_without_settings_is_left_alone() {
 		foreach ( array( false, '' ) as $nothing ) {
 			update_option( 'mainwp_security', $nothing );
-			DrawAttention_Admin::get_instance()->fix_mainwp_conflict();
+			$this->open_wp_admin();
 			$this->assertSame( $nothing, get_option( 'mainwp_security' ), 'MainWP without settings was written to.' );
 		}
 	}
@@ -161,7 +161,7 @@ class ConflictTest extends DA_TestCase {
 		$this->assertTrue( wp_script_is( 'another-plugin', 'enqueued' ) );
 
 		$_GET['da_disable_third_party_js'] = '1';
-		$notice                            = $this->printed_by( array( DrawAttention_Admin::get_instance(), 'display_third_party_js_conflict_notice' ) );
+		$notice                            = $this->admin_notices();
 		$this->assertStringContainsString( '3rd party scripts disabled', $notice );
 		$_GET = array();
 		wp_dequeue_script( 'another-plugin' );
@@ -170,15 +170,24 @@ class ConflictTest extends DA_TestCase {
 		$this->assertTrue( wp_script_is( 'dgd_uploaderScript', 'enqueued' ) );
 
 		$_GET['da_enable_third_party_js'] = '1';
-		DrawAttention_Admin::get_instance()->display_third_party_js_conflict_notice();
+		$this->admin_notices();
 		$_GET = array();
 		$this->enqueue_on_the_image_screen( $other );
 		$this->assertTrue( wp_script_is( 'another-plugin', 'enqueued' ) );
 	}
 
+	private function admin_notices() {
+		return $this->printed_by(
+			function () {
+				do_action( 'admin_notices' );
+			}
+		);
+	}
+
 	public function test_yoast_adds_no_box_to_an_image() {
+		set_current_screen( 'da_image' );
 		add_meta_box( 'wpseo_meta', 'Yoast SEO', '__return_true', 'da_image', 'normal' );
-		DrawAttention_Admin::get_instance()->remove_wp_seo_meta_box();
+		do_action( 'add_meta_boxes', 'da_image', get_post( da_test_image() ) );
 		$this->assertEmpty( $GLOBALS['wp_meta_boxes']['da_image']['normal']['default']['wpseo_meta'] );
 	}
 

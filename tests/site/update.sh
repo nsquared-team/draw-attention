@@ -23,6 +23,7 @@ else
   wp core install --url=http://localhost --title=Update --admin_user=admin --admin_email=a@example.com --skip-email --quiet
   FLAG= ON=
 fi
+trap 'wp db clean --yes --quiet; rm -rf "$SITE"' EXIT
 
 # One lost connection to WordPress.org gets a second try.
 install() { wp plugin install draw-attention --activate$ON --quiet; }

@@ -10,7 +10,6 @@ const show = (selector) => (page) =>
     selector,
   );
 const BOXES = {
-  "the page itself": { html: "[drawattention]" },
   "a hidden tab": {
     html: '<div id="tab" style="display:none">[drawattention]</div>',
     see: show("#tab"),

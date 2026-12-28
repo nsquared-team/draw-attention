@@ -202,12 +202,19 @@ test("an owner moves a hotspot, then deletes its shape", async ({
   expect([title, coordinates ?? ""]).toEqual(["Attic", ""]);
 });
 
+/** What an owner typed or drew in an area. WordPress stores a paragraph without its tags. */
+const kept = ({ description = "", ...area }) => ({
+  ...Object.fromEntries(Object.entries(area).filter(([, value]) => value)),
+  description: description.replace(/<\/?p>/g, ""),
+});
+
 test("an owner adds an area, names it and removes another", async ({
   page,
   site,
   openAsAdmin,
 }) => {
   const image = await site.image();
+  const before = await site.meta(image.id);
   await openAsAdmin(image.edit);
   await page.getByRole("button", { name: "Add Another Area" }).click();
   const added = area(page, 4);
@@ -222,12 +229,11 @@ test("an owner adds an area, names it and removes another", async ({
   await expect(titleBar(area(page, 1))).toHaveText("Fountain");
   await save(page);
   const stored = (await site.meta(image.id))._da_hotspots;
-  expect(stored.map(({ title }) => title)).toEqual([
-    "Kitchen",
-    "Fountain",
-    "Tickets",
-    "Cellar",
-  ]);
+  expect(stored[3].title).toBe("Cellar");
+  const [kitchen, , fountain, tickets] = before._da_hotspots;
+  expect(stored.slice(0, 3).map(kept)).toEqual(
+    [kitchen, fountain, tickets].map(kept),
+  );
 });
 
 test("an image takes more than fifty areas", async ({
@@ -301,12 +307,7 @@ test("a color scheme and a slider change what they say, and nothing else", async
   const after = await site.meta(image.id);
   expect(after._da_map_background_color).toBe("#000000");
   expect(after._da_map_highlight_opacity).toBe("0.51");
-  for (const [i, spot] of before._da_hotspots.entries()) {
-    expect(after._da_hotspots[i]).toMatchObject({
-      title: spot.title,
-      coordinates: spot.coordinates,
-    });
-  }
+  expect(after._da_hotspots.map(kept)).toEqual(before._da_hotspots.map(kept));
   expect(after._da_map_more_info).toBe(before._da_map_more_info);
 });
 

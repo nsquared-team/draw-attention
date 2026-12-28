@@ -67,4 +67,36 @@ class LoadTest extends DA_TestCase {
 		$this->assertFileExists( $folder . '/includes/cpt.php' );
 		$this->assertSame( array(), $this->load_plugin_from( $folder ), 'The plugin loaded another folder\'s file instead of its own.' );
 	}
+
+	/**
+	 * PHP before 7.2 has no spl_object_id(), and WordPress still runs there.
+	 */
+	public function test_cmb2_adds_each_hook_once_on_old_php_too() {
+		$class = file_get_contents( DA_PLUGIN_DIR . '/public/includes/lib/CMB2/includes/CMB2_Hookup_Base.php' );
+		// In a namespace of its own the class asks this function, not PHP's.
+		eval(
+			'namespace DA_Old_PHP;
+			function function_exists( $name ) { return "spl_object_id" !== $name; }'
+			. substr( $class, strlen( '<?php' ) ) .
+			'class Hookup extends CMB2_Hookup_Base {
+				public function __construct() {}
+				public function universal_hooks() {}
+			}'
+		);
+		$hookup = new DA_Old_PHP\Hookup();
+		$count  = 0;
+		$one    = $this->counter( $count );
+		$other  = $this->counter( $count );
+		$hookup->once( 'da_test_hook', $one );
+		$hookup->once( 'da_test_hook', $one );
+		$hookup->once( 'da_test_hook', $other );
+		do_action( 'da_test_hook' );
+		$this->assertSame( 2, $count );
+	}
+
+	private function counter( &$count ) {
+		return function () use ( &$count ) {
+			++$count;
+		};
+	}
 }

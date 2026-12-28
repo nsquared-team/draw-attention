@@ -3,9 +3,10 @@
  * Plugin Name: Draw Attention test site
  * Description: Turns a throwaway WordPress into the site the tests drive. Never install it on a real site: it logs anyone in.
  *
- * It does three things:
+ * It does this:
  *  - collects every PHP message Draw Attention causes, so a test can fail on it;
  *  - lets the browser tests build and clear the sample site over HTTP;
+ *  - logs in whoever an address names, and causes a PHP warning when an address asks for one;
  *  - serves a page with nothing on it but the plugin's output, for screenshots.
  */
 

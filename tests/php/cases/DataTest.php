@@ -150,7 +150,7 @@ class DataTest extends DA_TestCase {
 		);
 		$visit = function () {
 			try {
-				DrawAttention_Admin::get_instance()->admin_init();
+				$this->open_wp_admin();
 			} catch ( RuntimeException $redirected ) {
 				return;
 			}

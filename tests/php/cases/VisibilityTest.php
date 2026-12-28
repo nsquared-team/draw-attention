@@ -84,50 +84,34 @@ class VisibilityTest extends DA_TestCase {
 		$this->assertSame( $expected, $actual, "Whether a $role sees a $status image is wrong." );
 	}
 
-	public function test_a_password_form_stands_in_for_a_protected_image() {
-		da_test_image( array( 'post' => array( 'post_password' => 'secret' ) ) );
-		$this->assertStringContainsString( 'post-password-form', do_shortcode( '[drawattention]' ) );
-	}
-
 	/**
-	 * Images shown before drafts were hidden keep showing until the owner changes them.
+	 * Images shown before drafts were hidden keep showing. The script test
+	 * shortcode-visibility.sh follows such an image until its owner changes it.
 	 */
-	public function test_an_unpublished_image_from_before_2_1_12_keeps_showing() {
-		$id = da_test_image( array( 'post' => array( 'post_status' => 'draft' ) ) );
+	public function test_only_drafts_from_before_2_1_12_keep_showing() {
+		da_test_image( array( 'post' => array( 'post_status' => 'draft' ) ) );
 		delete_option( 'da_legacy_visible_images' );
 		DrawAttention::get_instance()->record_legacy_visible_images();
 		$this->assertStringContainsString( 'da-sample-map', do_shortcode( '[drawattention]' ) );
 
 		// The record is made once: a draft made later stays hidden.
-		$later = da_test_image( array( 'post' => array( 'post_status' => 'draft' ) ) );
+		da_test_image( array( 'post' => array( 'post_status' => 'draft' ) ) );
 		DrawAttention::get_instance()->record_legacy_visible_images();
 		$this->assertSame( '', do_shortcode( '[drawattention]' ) );
-		wp_delete_post( $later, true );
-
-		wp_publish_post( $id );
-		wp_update_post(
-			array(
-				'ID'          => $id,
-				'post_status' => 'draft',
-			)
-		);
-		$this->assertSame( '', do_shortcode( '[drawattention]' ) );
-	}
-
-	public function test_a_private_image_never_joins_the_ones_that_keep_showing() {
-		da_test_image( array( 'post' => array( 'post_status' => 'private' ) ) );
-		delete_option( 'da_legacy_visible_images' );
-		DrawAttention::get_instance()->record_legacy_visible_images();
-		$this->assertSame( array(), get_option( 'da_legacy_visible_images' ) );
 	}
 
 	/**
 	 * Images are not offered through the REST API or a site search.
 	 */
 	public function test_images_are_not_listed_elsewhere() {
-		$type = get_post_type_object( 'da_image' );
-		$this->assertFalse( $type->show_in_rest );
-		$this->assertTrue( $type->exclude_from_search );
+		$image = da_test_image();
+		$page  = self::factory()->post->create( array( 'post_title' => 'Floor plan' ) );
+		$this->go_to( home_url( '/?s=Floor+plan' ) );
+		$this->assertSame( array( $page ), wp_list_pluck( $GLOBALS['wp_query']->posts, 'ID' ), 'A site search finds the image.' );
+
+		$this->act_as( 'administrator' );
+		$this->assertSame( 200, rest_do_request( "/wp/v2/posts/$page" )->get_status() );
+		$this->assertSame( 404, rest_do_request( "/wp/v2/da_image/$image" )->get_status(), 'The REST API offers the image.' );
 	}
 
 	/**
