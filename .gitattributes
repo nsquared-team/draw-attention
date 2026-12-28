@@ -1,0 +1,15 @@
+.git*               export-ignore
+/.eslintrc.js       export-ignore
+/.prettierignore    export-ignore
+/CHANGELOG.md       export-ignore
+/CODEOWNERS         export-ignore
+/Gruntfile.js       export-ignore
+/package.json       export-ignore
+/package-lock.json  export-ignore
+/composer.json      export-ignore
+/composer.lock      export-ignore
+/assets/repo        export-ignore
+/documentation      export-ignore
+/external           export-ignore
+/tests              export-ignore
+*.scss              export-ignore

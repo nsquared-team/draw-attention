@@ -65,10 +65,10 @@ abstract class CMB2_Type_Base {
 		$this->field->register_js_data();
 
 		if ( $this->args['rendered'] ) {
-			return is_a( $rendered, __CLASS__ ) ? $rendered->rendered : $rendered;
+			return $rendered instanceof self ? $rendered->rendered : $rendered;
 		}
 
-		$this->rendered = is_a( $rendered, __CLASS__ ) ? $rendered->rendered : $rendered;
+		$this->rendered = $rendered instanceof self ? $rendered->rendered : $rendered;
 
 		return $this;
 	}

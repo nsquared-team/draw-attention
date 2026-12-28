@@ -74,7 +74,7 @@ module.exports = function (grunt) {
 
     replace: {
       version_php: {
-        src: ["**/*.php", "!public/includes/lib/**"],
+        src: ["**/*.php", "!public/includes/lib/**", "!external/**"],
         overwrite: true,
         replacements: [
           {

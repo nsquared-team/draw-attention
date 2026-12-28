@@ -28,7 +28,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Create pull request attachments
-        uses: Asana/create-app-attachment-github-action@main
+        uses: Asana/create-app-attachment-github-action@d8b090a1304227bb4ecfd48d8b4921e2a15a41ba # main, 2024-03-22
         id: postAttachment
         with:
           asana-secret: ${{ secrets.OTTO_ASANA_SECRET_TOKEN }}
@@ -45,7 +45,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Create a comment
-        uses: nsquared-team/asana-comment-on-task-github-action@main
+        uses: nsquared-team/asana-comment-on-task-github-action@9777e00d75370a7dbcc7795f8d7b7465a99fb084 # main, 2026-11-27
         id: createComment
         with:
           github-pat: ${{ secrets.OTTO_GITHUB_PAT }}

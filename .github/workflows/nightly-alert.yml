@@ -1,0 +1,47 @@
+# Tells the release channel in Slack which jobs of the nightly failed. It is a workflow of
+# its own so the one job that holds the Slack address runs no code from the repository or
+# from the plugins under test.
+name: Nightly alert
+
+on:
+  workflow_run:
+    workflows: [Nightly]
+    types: [completed]
+    branches: [master]
+
+permissions:
+  actions: read
+
+jobs:
+  alert:
+    name: Tell Slack
+    if: github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.event != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Send the names of the failed jobs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs?per_page=100" --jq '.jobs[]' |
+            jq -s --arg url "$RUN_URL" '
+              def bad: . != "success" and . != "skipped";
+              (map(select(.name == "Nightly passed" and .conclusion == "success")) | length > 0) as $passed
+              | map(select(.name != "Nightly passed" and (.conclusion | bad)) | "• \(.name): \(.conclusion)") as $failed
+              # That job alone fails when GitHub lost it, and then it is the one to name.
+              | (if $passed or ($failed | length > 0) then $failed else ["• Nightly passed: did not pass"] end) as $failed
+              | (if $passed
+                 then ["Draw Attention: a nightly check failed that holds no release", "Releases go on."]
+                 else ["Draw Attention nightly failed", "Every release is refused until a night passes. Put it right, then run Nightly on master by hand. After a missed Tuesday, also run DA GitHub Release by hand, with version type patch and deploy true."]
+                 end) as [$title, $next]
+              | (if $passed then ":large_yellow_circle: " else ":red_circle: " end + $title) as $title
+              | ($failed + [$next, "<\($url)|See the run>"] | join("\n")) as $body
+              | {text: "\($title)\n\($body)", blocks: [
+                  {type: "divider"},
+                  {type: "header", text: {type: "plain_text", text: $title}},
+                  {type: "section", text: {type: "mrkdwn", text: $body}}]}' > message.json
+          curl --fail --silent --show-error -X POST -H 'Content-Type: application/json' --data @message.json "$SLACK_WEBHOOK_URL"

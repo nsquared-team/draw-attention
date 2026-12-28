@@ -663,6 +663,6 @@ class CMB2_Utils {
 	 * @return string
 	 */
 	public static function generate_hash( $string ) {
-		return substr( base_convert( md5( $string ), 16, 32 ), 0, 12 );
+		return substr( md5( $string ), 0, 12 );
 	}
 }
