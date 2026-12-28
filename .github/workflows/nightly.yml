@@ -1,5 +1,5 @@
 # Tests what a pull request has no time for: other versions of WordPress and PHP, and the
-# free plugins that have clashed with ours. The release waits for the job "Nightly passed".
+# free plugins that have clashed with ours. No release goes out unless "Nightly passed" did.
 # nightly-alert.yml tells Slack when a job fails.
 #
 # Paid plugins stay a manual check: Beaver Builder, Elementor Pro and WPML.
@@ -14,9 +14,11 @@ on:
     paths:
       - .github/workflows/nightly.yml
       - .github/workflows/test-zip.yml
+      # Holds what only the nightly uses: another plugin beside ours, and no screenshots.
+      - tests/run.sh
 
 concurrency:
-  # A night always runs to its end: a cancelled one counts as failed and holds the release.
+  # A night always runs to its end: a cancelled one counts as failed, and the release is refused.
   group: da-nightly-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
@@ -32,11 +34,6 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: 20
-          cache: npm
 
       - run: bash tests/build-zip.sh
 
@@ -101,7 +98,27 @@ jobs:
       beside_content: ${{ matrix.content || '' }}
       suites: '[{ "name": "Chromium", "suite": "browser", "browser": "chromium" }]'
 
-  # The release gate asks for this job by name. It leaves out "coming" on purpose.
+  # A flaw made public in a package that builds or tests the plugin. It alerts, and blocks nothing.
+  audit:
+    name: Packages without known flaws
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - run: npm audit --package-lock-only
+
+      - if: "!cancelled()"
+        run: npm audit --package-lock-only
+        working-directory: tests
+
+      - if: "!cancelled()"
+        run: composer audit --locked
+        working-directory: tests/php
+
+  # The release gate asks for this job by name. It leaves out "coming" and "audit" on purpose.
   passed:
     name: Nightly passed
     needs: [build, versions, beside]

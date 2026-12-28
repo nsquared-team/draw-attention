@@ -29,7 +29,8 @@ jobs:
     permissions:
       contents: read
     steps:
-      - env:
+      - name: Fetch it
+        env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ inputs.tag_name }}
@@ -87,6 +88,8 @@ jobs:
           REASON: ${{ inputs.reason }}
         run: |
           unzip -q draw-attention.zip -d unpacked
+          # No reason releases an old version, or a file that is not the release's own.
+          bash tests/ci/release-gate.sh --zip "$TAG" unpacked/draw-attention
           { bash tests/ci/all-passed.sh "$NEEDS" && bash tests/ci/release-gate.sh "$TAG" unpacked/draw-attention; } ||
             bash tests/ci/release-override.sh
 
@@ -98,9 +101,14 @@ jobs:
     if: "!cancelled() && needs.gate.result == 'success' && needs.gate.outputs.attempt == github.run_attempt"
     timeout-minutes: 5
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      # What became of the deploy itself, whatever a later step does to this job.
+      deployed: ${{ steps.deploy.outcome }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v3.3.0
+        uses: actions/checkout@ac593985615ec2ede58e132d2e21d2b1cbd6127c # v3.3.0
         with:
           ref: 'release'
           persist-credentials: false
@@ -138,7 +146,7 @@ jobs:
       - name: WordPress Plugin Deploy
         if: steps.release_download.outcome == 'success' && steps.release_unzip.outcome == 'success'
         id: deploy
-        uses: 10up/action-wordpress-plugin-deploy@stable
+        uses: 10up/action-wordpress-plugin-deploy@54bd289b8525fd23a5c365ec369185f2966529c2 # stable, 2025-01-21
         with:
           generate-zip: true
         env:
@@ -151,7 +159,7 @@ jobs:
 
       - name: "Send Deploymnt Notification to Slack"
         if: steps.deploy.outcome == 'success'
-        uses: slackapi/slack-github-action@v1.23.0
+        uses: slackapi/slack-github-action@007b2c3c751a190b6f0f040e47ed024deaa72844 # v1.23.0
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
           JSON: "{\"text\":\"\\n:large_green_circle: Draw Attention ${{ inputs.tag_name }}\\nSuccessfully deployed to <https://wordpress.org/plugins/draw-attention|WordPress.org>\\n\",\"blocks\":[{\"type\":\"divider\"},{\"type\":\"header\",\"text\":{\"type\":\"plain_text\",\"text\":\"\\n:large_green_circle: Draw Attention ${{ inputs.tag_name }}\\n\"}},{\"type\":\"section\",\"text\":{\"type\":\"mrkdwn\",\"text\":\"Successfully deployed to <https://wordpress.org/plugins/draw-attention|WordPress.org>\\n\"}}]}"
@@ -169,7 +177,7 @@ jobs:
             echo "Error: databaseId is empty"
             exit 1
           fi
-          echo "release-id=$databaseId" >> $GITHUB_OUTPUT
+          echo "release-id=$databaseId" >> "$GITHUB_OUTPUT"
           
           
       - name: "Update release to be latest"
@@ -180,13 +188,13 @@ jobs:
               -H "Accept: application/vnd.github+json" \
               -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}"\
               -H "X-GitHub-Api-Version: 2022-11-28" \
-              https://api.github.com/repos/$GITHUB_REPOSITORY/releases/${{ steps.release-data.outputs.release-id }} \
+              "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/${{ steps.release-data.outputs.release-id }}" \
               -d '{"make_latest":true}'
 
   live:
     name: "Fetch the live version"
     needs: [zip, deploy]
-    if: "!cancelled() && needs.deploy.result == 'success'"
+    if: "!cancelled() && needs.deploy.outputs.deployed == 'success'"
     runs-on: ubuntu-latest
     timeout-minutes: 40
     permissions:
@@ -227,7 +235,7 @@ jobs:
   alert:
     name: "Tell Slack"
     needs: [zip, test, gate, deploy, live, live-test]
-    if: always() && needs.live-test.result != 'success'
+    if: always() && (needs.live-test.result != 'success' || needs.deploy.result != 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
@@ -235,15 +243,25 @@ jobs:
       - env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
           TAG: ${{ inputs.tag_name }}
-          DEPLOYED: ${{ needs.deploy.result }}
+          JOB: ${{ needs.deploy.result }}
+          DEPLOYED: ${{ needs.deploy.outputs.deployed }}
+          LIVE: ${{ needs.live-test.result }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          case "$DEPLOYED" in
-            success) said="was deployed, but the check of the live version did not pass. Look at what WordPress.org offers." ;;
-            skipped) [ "$GITHUB_RUN_ATTEMPT" = 1 ] || again=" An earlier try of this run may have, so check WordPress.org."
-              said="was not deployed. Customers keep the version they have.${again:-}" ;;
-            *) said="failed while it was deployed. Check which version WordPress.org offers." ;;
+          # Typed by hand, and Slack would act on a mention or a link in it.
+          [[ "$TAG" =~ ^[0-9]+(\.[0-9]+)+$ ]] || TAG="(not a version)"
+          case "$JOB/$DEPLOYED/$LIVE" in
+            */success/success) said="Deployed, and the live version passed its check, but a step after the deploy failed." ;;
+            */success/*) said="Deployed, but the check of the live version did not pass. Look at what WordPress.org offers." ;;
+            skipped/* | */skipped/*) [ "$GITHUB_RUN_ATTEMPT" = 1 ] || again=" An earlier try of this run may have, so check WordPress.org."
+              said="Not deployed. Customers keep the version they have.${again:-}" ;;
+            *) said="Stopped while it was deployed. Check which version WordPress.org offers." ;;
           esac
-          jq -n --arg tag "$TAG" --arg said "$said" --arg url "$RUN_URL" \
-            '{text: ":red_circle: Draw Attention \($tag) \($said)\n<\($url)|See the run>"}' > message.json
+          jq -n --arg tag "$TAG" --arg said "$said" --arg url "$RUN_URL" '
+            ":red_circle: Draw Attention \($tag)" as $title
+            | "\($said)\n<\($url)|See the run>" as $body
+            | {text: "\($title)\n\($body)", blocks: [
+                {type: "divider"},
+                {type: "header", text: {type: "plain_text", text: $title}},
+                {type: "section", text: {type: "mrkdwn", text: $body}}]}' > message.json
           curl --fail --silent --show-error -X POST -H 'Content-Type: application/json' --data @message.json "$SLACK_WEBHOOK_URL"

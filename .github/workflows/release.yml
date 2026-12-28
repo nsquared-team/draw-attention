@@ -37,6 +37,8 @@ jobs:
     name: "May this be released?"
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      attempt: ${{ github.run_attempt }}
     permissions:
       contents: read
       actions: read
@@ -68,7 +70,13 @@ jobs:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          jq -n --arg url "$RUN_URL" '{text: ":red_circle: Draw Attention was not released. The gate stopped it before it looked for changes.\n<\($url)|See why>"}' > message.json
+          jq -n --arg url "$RUN_URL" '
+            ":red_circle: Draw Attention was not released" as $title
+            | "It stopped at the gate, before it looked for changes. <\($url)|See why>.\nNothing tries again before next Tuesday. Once the reason is put right, run DA GitHub Release by hand, with version type patch and deploy true." as $body
+            | {text: "\($title)\n\($body)", blocks: [
+                {type: "divider"},
+                {type: "header", text: {type: "plain_text", text: $title}},
+                {type: "section", text: {type: "mrkdwn", text: $body}}]}' > message.json
           curl --fail --silent --show-error -X POST -H 'Content-Type: application/json' --data @message.json "$SLACK_WEBHOOK_URL"
 
   github-release:
@@ -76,7 +84,18 @@ jobs:
     needs: gate
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: write
+      pull-requests: read
     steps:
+      # "Re-run failed jobs" would keep the gate's old answer, about an older master.
+      - name: "Check that the gate was asked in this attempt"
+        env:
+          ASKED: ${{ needs.gate.outputs.attempt }}
+        run: |
+          [ "$ASKED" = "$GITHUB_RUN_ATTEMPT" ] || { echo "::error::Run all jobs again, so the gate answers for master as it is now."; exit 1; }
+
       - name: "Dump GitHub Context"
         env:
           GITHUB_CONTEXT: ${{ toJson(github) }}
@@ -84,27 +103,22 @@ jobs:
           echo "$GITHUB_CONTEXT"
 
       - name: "Checkout repository"
-        uses: actions/checkout@v3.3.0
+        uses: actions/checkout@ac593985615ec2ede58e132d2e21d2b1cbd6127c # v3.3.0
         with:
           ssh-key: ${{ secrets.OTTO_ACTIONS_SSH_KEY }}
           ref: master
-          # The npm ci runs below must not see the deploy key; only the two push steps get it.
+          # Only the two push steps get the deploy key.
           persist-credentials: false
 
       - name: "Check defined version type"
         id: version
+        env:
+          VERSION_TYPE: ${{ github.event_name == 'schedule' && 'patch' || inputs.version_type }}
         run: |
-          if [ "${{ github.event_name }}" == "schedule" ]; then
-            echo "version=patch" >> $GITHUB_OUTPUT
-          elif [ "${{ github.event.inputs.version_type }}" == "major" ]; then
-            echo "version=major" >> $GITHUB_OUTPUT
-          elif [ "${{ github.event.inputs.version_type }}" == "minor" ]; then
-            echo "version=minor" >> $GITHUB_OUTPUT
-          elif [ "${{ github.event.inputs.version_type }}" == "patch" ]; then
-            echo "version=patch" >> $GITHUB_OUTPUT
-          else
-            echo "version=current" >> $GITHUB_OUTPUT
-          fi
+          case "$VERSION_TYPE" in
+            major | minor | patch) echo "version=$VERSION_TYPE" >> "$GITHUB_OUTPUT" ;;
+            *) echo "version=current" >> "$GITHUB_OUTPUT" ;;
+          esac
 
       # =====================================
       # Edit Release Version ================
@@ -121,19 +135,17 @@ jobs:
 
       - name: "Get Package Version"
         id: package-version
-        uses: martinbeentjes/npm-get-version-action@master
+        uses: martinbeentjes/npm-get-version-action@7aa1d82604bb2dbe377a64ca35e692e6fe333c9c # master, 2022-04-20
 
       - name: "Update version on php and readme files"
         if: ${{ steps.version.outputs.version != 'current' }}
-        run: |
-          npm ci
-          npx grunt increment-version
+        run: bash external/actions-scripts/grunt.sh increment-version
 
       # =====================================
       # Build Dev Changelog =================
       # =====================================
       - name: "Build Dev Changelog"
-        uses: mikepenz/release-changelog-builder-action@v4.0.0-b02
+        uses: mikepenz/release-changelog-builder-action@547101fba00529da047dc80c78f97ef658ec89b2 # v4.0.0-b02
         id: build_dev_changelog
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -155,7 +167,7 @@ jobs:
       # Build Changelog =====================
       # =====================================
       - name: "Build Changelog"
-        uses: mikepenz/release-changelog-builder-action@v4.0.0-b02
+        uses: mikepenz/release-changelog-builder-action@547101fba00529da047dc80c78f97ef658ec89b2 # v4.0.0-b02
         id: build_changelog
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -171,7 +183,7 @@ jobs:
 
       - name: "Update Changelog"
         if: steps.build_changelog.outputs.changelog != '' && steps.build_changelog.outputs.pull_requests != ''
-        uses: stefanzweifel/changelog-updater-action@v1
+        uses: stefanzweifel/changelog-updater-action@c3660f6019ba507bbd3328a01f623b2b3f7f46ba # v1, 2026-12-09
         with:
           latest-version: "${{ steps.package-version.outputs.current-version }}"
           release-notes: ${{steps.build_changelog.outputs.changelog}}
@@ -237,9 +249,7 @@ jobs:
       # Prepare Pre-release Asset ===========
       # =====================================
       - name: "Package the App"
-        run: |
-          npm ci
-          npx grunt wporg
+        run: bash external/actions-scripts/grunt.sh wporg
 
       - name: "List Files Included In Release"
         run: |
@@ -253,7 +263,7 @@ jobs:
           ZIP_FILENAME: "${{ github.event.repository.name }}-${{ steps.package-version.outputs.current-version }}-prerelease.zip"
         run: |
           mv release/svn draw-attention
-          zip -r $ZIP_FILENAME draw-attention
+          zip -r "$ZIP_FILENAME" draw-attention
           echo "-Listing files in working directory-"
           ls
           
@@ -261,7 +271,7 @@ jobs:
       # Cleanup if Needed ===================
       # =====================================
       - name: "If tag exists - delete tag to avoid conflict"
-        uses: dev-drprasad/delete-tag-and-release@v1.0
+        uses: dev-drprasad/delete-tag-and-release@7550ea180f81ca0a875ee3c135b1f72ef66ff4b1 # v1.0
         with:
           tag_name: "${{ steps.package-version.outputs.current-version }}"
           github_token: ${{ secrets.GITHUB_TOKEN }}
@@ -271,7 +281,7 @@ jobs:
       # Create GitHub release ===============
       # =====================================
       - name: "GH Release"
-        uses: softprops/action-gh-release@v0.1.15
+        uses: softprops/action-gh-release@de2c0eb89ae2a093876385947365aca7b0e5f844 # v0.1.15
         env:
           ZIP_FILENAME: "${{ github.event.repository.name }}-${{ steps.package-version.outputs.current-version }}-prerelease.zip"
         with:
@@ -292,7 +302,7 @@ jobs:
               echo "Error: databaseId is empty"
               exit 1
           fi
-          echo "release-id=$databaseId" >> $GITHUB_OUTPUT
+          echo "release-id=$databaseId" >> "$GITHUB_OUTPUT"
     
       - name: "Update release to be latest"
         run: |
@@ -301,22 +311,10 @@ jobs:
               -H "Accept: application/vnd.github+json" \
               -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}"\
               -H "X-GitHub-Api-Version: 2022-11-28" \
-              https://api.github.com/repos/$GITHUB_REPOSITORY/releases/${{ steps.release-data.outputs.release-id }} \
+              "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/${{ steps.release-data.outputs.release-id }}" \
               -d '{"make_latest":true}'
     
     
-      # =====================================
-      # Send Failure Warning to Slack =======
-      # =====================================
-      - name: "Send Failure Warning to Slack"
-        if: failure()
-        uses: slackapi/slack-github-action@v1.23.0
-        env:
-          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
-          JSON: "{\"text\":\"\\n:red_circle: Draw Attention ${{ steps.package-version.outputs.current-version }}\\nFailed to Prepare GitHub release.\\n\\nKindly check what went wrong, or try triggering the release workflow again.\\n\",\"blocks\":[{\"type\":\"divider\"},{\"type\":\"header\",\"text\":{\"type\":\"plain_text\",\"text\":\"\\n:red_circle: Draw Attention ${{ steps.package-version.outputs.current-version }}\\n\"}},{\"type\":\"section\",\"text\":{\"type\":\"mrkdwn\",\"text\":\"Failed to Prepare GitHub release.\\n\\nKindly check what went wrong, or try triggering the release workflow again.\\n\"}}]}"
-        with:
-          payload: ${{ env.JSON }}
-          
       # =====================================
       # Send Dev Changelog Notification =====
       # =====================================
@@ -352,3 +350,16 @@ jobs:
           echo 'Sleeping for 5 minutes to allow GitHub to create the release'
           sleep 300
           gh workflow run deploy.yml -f tag_name="${{ steps.package-version.outputs.current-version }}"
+
+      # =====================================
+      # Send Failure Warning to Slack =======
+      # =====================================
+      # Last, so it also speaks for a release that was made and never deployed.
+      - name: "Send Failure Warning to Slack"
+        if: failure()
+        uses: slackapi/slack-github-action@007b2c3c751a190b6f0f040e47ed024deaa72844 # v1.23.0
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          JSON: "{\"text\":\"\\n:red_circle: Draw Attention ${{ steps.package-version.outputs.current-version }}\\nThe release did not finish.\\n\\nKindly check what went wrong, or try triggering the release workflow again.\\n\",\"blocks\":[{\"type\":\"divider\"},{\"type\":\"header\",\"text\":{\"type\":\"plain_text\",\"text\":\"\\n:red_circle: Draw Attention ${{ steps.package-version.outputs.current-version }}\\n\"}},{\"type\":\"section\",\"text\":{\"type\":\"mrkdwn\",\"text\":\"The release did not finish.\\n\\nKindly check what went wrong, or try triggering the release workflow again.\\n\"}}]}"
+        with:
+          payload: ${{ env.JSON }}

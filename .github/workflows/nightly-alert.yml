@@ -35,8 +35,13 @@ jobs:
               # That job alone fails when GitHub lost it, and then it is the one to name.
               | (if $passed or ($failed | length > 0) then $failed else ["• Nightly passed: did not pass"] end) as $failed
               | (if $passed
-                 then ":large_yellow_circle: Draw Attention tests failed on the newest PHP or the next WordPress. Releases go on."
-                 else ":red_circle: The Draw Attention nightly failed. Tuesday'"'"'s release waits until a night passes."
-                 end) as $title
-              | {text: ([$title] + $failed + ["<\($url)|See the run>"] | join("\n"))}' > message.json
+                 then ["Draw Attention: a nightly check failed that holds no release", "Releases go on."]
+                 else ["Draw Attention nightly failed", "Every release is refused until a night passes. Put it right, then run Nightly on master by hand. After a missed Tuesday, also run DA GitHub Release by hand, with version type patch and deploy true."]
+                 end) as [$title, $next]
+              | (if $passed then ":large_yellow_circle: " else ":red_circle: " end + $title) as $title
+              | ($failed + [$next, "<\($url)|See the run>"] | join("\n")) as $body
+              | {text: "\($title)\n\($body)", blocks: [
+                  {type: "divider"},
+                  {type: "header", text: {type: "plain_text", text: $title}},
+                  {type: "section", text: {type: "mrkdwn", text: $body}}]}' > message.json
           curl --fail --silent --show-error -X POST -H 'Content-Type: application/json' --data @message.json "$SLACK_WEBHOOK_URL"
