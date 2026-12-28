@@ -182,13 +182,15 @@ jobs:
           
       - name: "Update release to be latest"
         if: steps.deploy.outcome == 'success'
+        env:
+          RELEASE_ID: ${{ steps.release-data.outputs.release-id }}
         run: |
           curl -L \
               -X PATCH \
               -H "Accept: application/vnd.github+json" \
               -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}"\
               -H "X-GitHub-Api-Version: 2022-11-28" \
-              "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/${{ steps.release-data.outputs.release-id }}" \
+              "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" \
               -d '{"make_latest":true}'
 
   live:

@@ -172,7 +172,7 @@ wired() {
       uses, run = step["uses"].to_s, step["run"].to_s
       abort "#{name} leaves the checkout token on disk" if uses.start_with?("actions/checkout@") && step.dig("with", "persist-credentials") != false
       abort "#{name} uses #{uses}, which can change under us" unless uses.empty? || uses.match?(/@\h{40}\z/)
-      abort "#{name} pastes typed text into a command: #{run}" if run.match?(/\$\{\{[^}]*\binputs\b/)
+      abort "#{name} pastes a value into a command: #{run}" if run.match?(/\$\{\{[^}]*\b(inputs|steps)\b/)
       abort "#{name} runs package code beside a token: #{run}" if %w[release plugin-check].include?(name) && run.match?(/\b(npm (ci|install)|npx)\b/)
     end'
 }
