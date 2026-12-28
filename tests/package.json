@@ -9,5 +9,9 @@
     "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.66.1",
     "@wordpress/env": "12.4.1"
+  },
+  "overrides": {
+    "qs": "^6.16.3",
+    "rimraf": "^6.1.2"
   }
 }

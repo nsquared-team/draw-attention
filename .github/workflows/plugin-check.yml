@@ -27,20 +27,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          # npm ci runs next; keep the PR-write token out of .git/config.
+          # Keep the PR-write token out of .git/config.
           persist-credentials: false
-
-      - name: Set up Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
 
       - name: Build the WordPress.org file set
         run: |
-          npm ci
-          npx grunt wporg
+          bash external/actions-scripts/grunt.sh wporg
           echo "----- release/svn top level -----"
           ls -la release/svn
 
@@ -53,7 +47,7 @@ jobs:
           mv release/svn build/draw-attention
 
       - name: Run Plugin Check
-        uses: WordPress/plugin-check-action@v1
+        uses: WordPress/plugin-check-action@10857da14b6c2246d15402b3e69f777edcf8c12e # v1, 2026-08-11
         with:
           build-dir: ./build/draw-attention
           # Vendored third-party libraries. Their findings belong upstream —
